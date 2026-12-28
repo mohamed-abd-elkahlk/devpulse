@@ -64,8 +64,17 @@ jobs:
       mailpit:
         image: axllent/mailpit:v1.24@sha256:3ad9483ac2dea937ae402b95435ab12c3355d2373a1002a49491db0be536d8fa
         ports: ["1025:1025", "8025:8025"]
+      # ws-service integration tests need Redis (ticket jti store + pub/sub);
+      # without it they hang on connect retries instead of failing fast.
+      redis:
+        image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 10
     env:
       TEST_DATABASE_URL: postgres://devpulse:devpulse@localhost:5432/devpulse_test
+      REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v6
       - uses: actions-rust-lang/setup-rust-toolchain@v1
