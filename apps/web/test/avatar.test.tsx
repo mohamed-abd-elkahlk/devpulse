@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Avatar, avatarColorClass, avatarInitials } from "../src/components/Avatar.js";
-import { TooltipProvider } from "../src/components/ui/tooltip.js";
+import { Avatar, avatarColorClass, avatarInitials } from "@/components/Avatar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 function renderAvatar(ui: React.ReactElement) {
   return render(<TooltipProvider delayDuration={0}>{ui}</TooltipProvider>);

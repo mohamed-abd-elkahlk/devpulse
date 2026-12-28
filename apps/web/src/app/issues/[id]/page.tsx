@@ -14,20 +14,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "../../../components/ui/alert-dialog.js";
-import { Avatar } from "../../../components/Avatar.js";
-import { CustomFieldInput, formatCustomValue, type CustomValue } from "../../../components/CustomFieldInput.js";
-import { renderMarkdown } from "../../../lib/markdown.js";
-import { formatDateTime, formatRelativeTime } from "../../../lib/format.js";
-import { RequireAuth } from "../../../components/RequireAuth.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../components/states.js";
-import { api, formatBytes, ISSUE_LINK_TYPE, memberLabel, type AttachmentItem, type Issue, type IssueLinkType, type IssuePriority, type IssueStatus } from "../../../lib/api.js";
-import { Checkbox } from "../../../components/ui/checkbox.js";
-import { Input } from "../../../components/ui/input.js";
-import { Label } from "../../../components/ui/label.js";
-import { Textarea } from "../../../components/ui/textarea.js";
-import { Button } from "../../../components/ui/button.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select.js";
+} from "@/components/ui/alert-dialog";
+import { Avatar } from "@/components/Avatar";
+import { CustomFieldInput, formatCustomValue, type CustomValue } from "@/components/CustomFieldInput";
+import { renderMarkdown } from "@/lib/markdown";
+import { formatDateTime, formatRelativeTime } from "@/lib/format";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { api, formatBytes, ISSUE_LINK_TYPE, memberLabel, type AttachmentItem, type Issue, type IssueLinkType, type IssuePriority, type IssueStatus } from "@/lib/api";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const PRIORITY_CLASSES: Record<IssuePriority, string> = {
   none: "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300",
@@ -44,9 +44,9 @@ function toLocalInput(iso: string | null): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-import { useAuth } from "../../../lib/auth.js";
-import { queryKeys } from "../../../lib/query-keys.js";
-import { useProjectEvents } from "../../../lib/useProjectEvents.js";
+import { useAuth } from "@/lib/auth";
+import { queryKeys } from "@/lib/query-keys";
+import { useProjectEvents } from "@/lib/useProjectEvents";
 
 export default function IssuePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

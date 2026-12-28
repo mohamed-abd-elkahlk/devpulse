@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { IssueItem } from "../src/components/IssueItem.js";
-import { ProjectListView } from "../src/components/ProjectList.js";
-import type { Issue, Project } from "../src/lib/api.js";
+import { IssueItem } from "@/components/IssueItem";
+import { ProjectListView } from "@/components/ProjectList";
+import type { Issue, Project } from "@/lib/api";
 
 const project: Project = {
   id: "p1",

@@ -5,13 +5,13 @@ import { CalendarRange, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { RequireAuth } from "../../components/RequireAuth.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../components/states.js";
-import { Button } from "../../components/ui/button.js";
-import { Input } from "../../components/ui/input.js";
-import { api } from "../../lib/api.js";
-import { Checkbox } from "../../components/ui/checkbox.js";
-import { Label } from "../../components/ui/label.js";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { api } from "@/lib/api";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 export default function PlansPage() {
   const router = useRouter();

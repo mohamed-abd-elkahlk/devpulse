@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ActivityList } from "../src/components/ActivityList.js";
-import { TooltipProvider } from "../src/components/ui/tooltip.js";
-import type { ActivityItem } from "../src/lib/api.js";
+import { ActivityList } from "@/components/ActivityList";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { ActivityItem } from "@/lib/api";
 
 const base: ActivityItem = {
   id: "a1",

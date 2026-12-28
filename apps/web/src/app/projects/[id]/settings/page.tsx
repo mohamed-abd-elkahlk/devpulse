@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState, type FormEvent } from "react";
-import { RequireAuth } from "../../../../components/RequireAuth.js";
+import { RequireAuth } from "@/components/RequireAuth";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,8 +15,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "../../../../components/ui/alert-dialog.js";
-import { ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
+} from "@/components/ui/alert-dialog";
+import { ErrorState, LoadingState, errorMessage } from "@/components/states";
 import {
   api,
   CUSTOM_FIELD_TYPE,
@@ -35,16 +35,16 @@ import {
   type ProjectRole,
   type Recurrence,
   type ProjectVisibility,
-} from "../../../../lib/api.js";
-import { useAuth } from "../../../../lib/auth.js";
-import { queryKeys } from "../../../../lib/query-keys.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
-import { Button } from "../../../../components/ui/button.js";
-import { Checkbox } from "../../../../components/ui/checkbox.js";
-import { Input } from "../../../../components/ui/input.js";
-import { Label } from "../../../../components/ui/label.js";
-import { Textarea } from "../../../../components/ui/textarea.js";
-import { formatDate, formatDateTime } from "../../../../lib/format.js";
+} from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { queryKeys } from "@/lib/query-keys";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 export default function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

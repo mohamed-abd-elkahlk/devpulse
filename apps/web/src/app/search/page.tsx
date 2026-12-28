@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { RequireAuth } from "../../components/RequireAuth.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../components/states.js";
-import { api } from "../../lib/api.js";
-import { Input } from "../../components/ui/input.js";
-import { Label } from "../../components/ui/label.js";
-import { Button } from "../../components/ui/button.js";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { api } from "@/lib/api";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 function SearchInner() {
   const router = useRouter();

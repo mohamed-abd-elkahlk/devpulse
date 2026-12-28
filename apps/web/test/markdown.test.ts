@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "../src/lib/markdown.js";
+import { renderMarkdown } from "@/lib/markdown";
 
 describe("renderMarkdown (marked + DOMPurify)", () => {
   it("strips script/unsafe HTML from user content", () => {

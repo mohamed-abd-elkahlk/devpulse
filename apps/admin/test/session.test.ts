@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signSession, verifySession } from "../src/lib/server/session.js";
+import { signSession, verifySession } from "@/lib/server/session";
 
 const SECRET = "test-session-secret-at-least-32-chars!!";
 

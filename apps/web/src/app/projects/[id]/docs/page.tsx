@@ -3,17 +3,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { use, useState, type FormEvent } from "react";
-import { RequireAuth } from "../../../../components/RequireAuth.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
-import { api } from "../../../../lib/api.js";
-import { useAuth } from "../../../../lib/auth.js";
-import { queryKeys } from "../../../../lib/query-keys.js";
-import { formatDate } from "../../../../lib/format.js";
-import { Input } from "../../../../components/ui/input.js";
-import { Label } from "../../../../components/ui/label.js";
-import { Textarea } from "../../../../components/ui/textarea.js";
-import { Button } from "../../../../components/ui/button.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { queryKeys } from "@/lib/query-keys";
+import { formatDate } from "@/lib/format";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function ProjectDocsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

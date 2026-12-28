@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { LocaleProvider, useI18n } from "../src/lib/i18n.js";
+import { LocaleProvider, useI18n } from "@/lib/i18n";
 
 function Probe() {
   const { locale, setLocale, t } = useI18n();

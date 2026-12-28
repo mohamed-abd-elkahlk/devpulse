@@ -12,18 +12,18 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "../components/ui/command.js";
+} from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu.js";
-import { TooltipProvider } from "../components/ui/tooltip.js";
-import { api } from "../lib/api.js";
-import { AuthProvider, useAuth } from "../lib/auth.js";
-import { LocaleProvider, useI18n, type Locale } from "../lib/i18n.js";
-import { queryKeys } from "../lib/query-keys.js";
+} from "@/components/ui/dropdown-menu";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { api } from "@/lib/api";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { LocaleProvider, useI18n, type Locale } from "@/lib/i18n";
+import { queryKeys } from "@/lib/query-keys";
 import { Button } from "./ui/button.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.js";
 

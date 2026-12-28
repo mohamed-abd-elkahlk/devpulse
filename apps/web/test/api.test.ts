@@ -6,7 +6,7 @@ import {
   api,
   apiRequest,
   refreshSession,
-} from "../src/lib/api.js";
+} from "@/lib/api";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

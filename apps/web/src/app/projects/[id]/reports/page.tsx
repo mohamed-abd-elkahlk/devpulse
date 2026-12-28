@@ -16,14 +16,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { RequireAuth } from "../../../../components/RequireAuth.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../../components/ui/table.js";
-import { api, memberLabel, type ReportOverview, type ReportPivotRow } from "../../../../lib/api.js";
-import { queryKeys } from "../../../../lib/query-keys.js";
-import { formatDate } from "../../../../lib/format.js";
-import { Label } from "../../../../components/ui/label.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { api, memberLabel, type ReportOverview, type ReportPivotRow } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
+import { formatDate } from "@/lib/format";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const FLOW_COLORS = { open: "#a8a29e", in_progress: "#78716c", done: "#10b981" } as const;
 

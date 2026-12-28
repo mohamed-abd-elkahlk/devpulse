@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "../src/components/ui/alert-dialog.js";
+} from "@/components/ui/alert-dialog";
 import {
   Command,
   CommandDialog,
@@ -18,7 +18,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "../src/components/ui/command.js";
+} from "@/components/ui/command";
 
 // cmdk measures list items (ResizeObserver) and scrolls the active item
 // into view — jsdom provides neither.

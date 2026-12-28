@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { ErrorState, errorMessage } from "../../components/states.js";
-import { useAuth } from "../../lib/auth.js";
-import { Button } from "../../components/ui/button.js";
-import { Field, FieldError, FieldGroup, FieldLabel } from "../../components/ui/field.js";
-import { Input } from "../../components/ui/input.js";
+import { ErrorState, errorMessage } from "@/components/states";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 const registerSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),

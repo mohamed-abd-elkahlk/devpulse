@@ -1,7 +1,7 @@
 "use client";
 
-import type { CustomFieldItem } from "../lib/api.js";
-import { formatDate } from "../lib/format.js";
+import type { CustomFieldItem } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 import { Checkbox } from "./ui/checkbox.js";
 import { Input } from "./ui/input.js";
 import { Label } from "./ui/label.js";

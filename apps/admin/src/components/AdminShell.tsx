@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { adminApi } from "../lib/admin-api.js";
+import { adminApi } from "@/lib/admin-api";
 import { LoadingState } from "./states.js";
 import { Button } from "./ui/button.js";
 import { TooltipProvider } from "./ui/tooltip.js";

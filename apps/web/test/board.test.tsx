@@ -16,8 +16,8 @@ if (typeof globalThis.PointerEvent === "undefined") {
     }
   } as typeof PointerEvent;
 }
-import { IssueBoard } from "../src/components/IssueBoard.js";
-import type { Issue } from "../src/lib/api.js";
+import { IssueBoard } from "@/components/IssueBoard";
+import type { Issue } from "@/lib/api";
 
 const issue = (over: Partial<Issue>): Issue => ({
   id: "i1",

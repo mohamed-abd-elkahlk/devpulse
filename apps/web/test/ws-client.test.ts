@@ -5,7 +5,7 @@ import {
   parseServerMessage,
   ProjectEventsConnection,
   type SocketCtor,
-} from "../src/lib/ws.js";
+} from "@/lib/ws";
 
 class FakeSocket {
   static instances: FakeSocket[] = [];

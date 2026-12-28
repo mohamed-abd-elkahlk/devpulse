@@ -11,10 +11,31 @@ const SECRET = "whsec-test-secret";
 const ADMIN_TOKEN = "admin-token";
 
 function testDatabaseUrl(): string {
-  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
-  const base = process.env.DATABASE_URL;
-  if (base) return base.replace(/\/[^/?]+(\?.*)?$/, "/devpulse_test$1");
-  return "postgres://devpulse:devpulse@localhost:5432/devpulse_test";
+  // Dedicated DB, NOT the shared devpulse_test: the node suites run in
+  // parallel in CI, and creating github_events in core's DB makes core's
+  // `prisma migrate deploy` fail with P3005 (schema not empty), while
+  // core's resetDb would wipe this suite's tables mid-run.
+  const raw = process.env.TEST_DATABASE_URL
+    ?? process.env.DATABASE_URL?.replace(/\/[^/?]+(\?.*)?$/, "/devpulse_test$1")
+    ?? "postgres://devpulse:devpulse@localhost:5432/devpulse_test";
+  return raw.replace(/\/([^/?]+)(\?.*)?$/, (_m, db: string, q?: string) =>
+    `/${db.endsWith("_webhook") ? db : `${db}_webhook`}${q ?? ""}`,
+  );
+}
+
+/** Create the webhook test database on the same server if it doesn't exist. */
+async function ensureTestDatabase(): Promise<void> {
+  const target = new URL(testDatabaseUrl());
+  const dbName = target.pathname.slice(1);
+  if (!/^[a-z0-9_]+$/.test(dbName)) throw new Error(`unsafe test database name: ${dbName}`);
+  target.pathname = "/postgres";
+  const admin = new Pool({ connectionString: target.toString() });
+  try {
+    const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [dbName]);
+    if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`);
+  } finally {
+    await admin.end();
+  }
 }
 
 const sign = (body: Buffer): string =>
@@ -69,6 +90,7 @@ async function rows(): Promise<Array<Record<string, unknown>>> {
 }
 
 beforeAll(async () => {
+  await ensureTestDatabase();
   pool = new Pool({ connectionString: testDatabaseUrl() });
   await pool.query("DROP TABLE IF EXISTS github_events CASCADE");
   const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "db", "migrations");

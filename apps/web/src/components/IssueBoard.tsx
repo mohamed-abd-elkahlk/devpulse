@@ -15,8 +15,8 @@ import {
 } from "@dnd-kit/core";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import type { Issue, IssueStatus } from "../lib/api.js";
-import { formatDate } from "../lib/format.js";
+import type { Issue, IssueStatus } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 import { Avatar } from "./Avatar.js";
 
 export interface BoardColumn {

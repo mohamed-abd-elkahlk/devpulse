@@ -5,12 +5,12 @@ import { addDays, addWeeks, format, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
-import { RequireAuth } from "../../../../components/RequireAuth.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
-import { Button } from "../../../../components/ui/button.js";
-import { Input } from "../../../../components/ui/input.js";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../../components/ui/table.js";
-import { api } from "../../../../lib/api.js";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { api } from "@/lib/api";
 
 const toKey = (d: Date) => format(d, "yyyy-MM-dd");
 

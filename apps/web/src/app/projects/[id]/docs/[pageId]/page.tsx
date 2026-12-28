@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState, type FormEvent } from "react";
-import { RequireAuth } from "../../../../../components/RequireAuth.js";
+import { RequireAuth } from "@/components/RequireAuth";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,16 +15,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "../../../../../components/ui/alert-dialog.js";
-import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../../components/states.js";
-import { api } from "../../../../../lib/api.js";
-import { useAuth } from "../../../../../lib/auth.js";
-import { queryKeys } from "../../../../../lib/query-keys.js";
-import { formatDateTime } from "../../../../../lib/format.js";
-import { Input } from "../../../../../components/ui/input.js";
-import { Label } from "../../../../../components/ui/label.js";
-import { Textarea } from "../../../../../components/ui/textarea.js";
-import { Button } from "../../../../../components/ui/button.js";
+} from "@/components/ui/alert-dialog";
+import { EmptyState, ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { queryKeys } from "@/lib/query-keys";
+import { formatDateTime } from "@/lib/format";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 
 export default function DocPage({ params }: { params: Promise<{ id: string; pageId: string }> }) {
   const { id: projectId, pageId } = use(params);

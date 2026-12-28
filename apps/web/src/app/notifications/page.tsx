@@ -3,13 +3,13 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { RequireAuth } from "../../components/RequireAuth.js";
-import { EmptyState, ErrorState, SkeletonRows, errorMessage } from "../../components/states.js";
-import { api, type NotificationItem } from "../../lib/api.js";
-import { formatDateTime } from "../../lib/format.js";
-import { Checkbox } from "../../components/ui/checkbox.js";
-import { Label } from "../../components/ui/label.js";
-import { Button } from "../../components/ui/button.js";
+import { RequireAuth } from "@/components/RequireAuth";
+import { EmptyState, ErrorState, SkeletonRows, errorMessage } from "@/components/states";
+import { api, type NotificationItem } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 const TYPE_LABELS: Record<string, string> = {
   assigned: "Assigned",

@@ -2,14 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { AdminShell } from "../../components/AdminShell.js";
-import { EmptyState, ErrorState, SkeletonRows, errorMessage } from "../../components/states.js";
-import { adminApi, type PlatformAdminRole } from "../../lib/admin-api.js";
-import { formatDateTime } from "../../lib/format.js";
-import { Input } from "../../components/ui/input.js";
-import { Label } from "../../components/ui/label.js";
-import { Button } from "../../components/ui/button.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select.js";
+import { AdminShell } from "@/components/AdminShell";
+import { EmptyState, ErrorState, SkeletonRows, errorMessage } from "@/components/states";
+import { adminApi, type PlatformAdminRole } from "@/lib/admin-api";
+import { formatDateTime } from "@/lib/format";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const inputClass = "w-full rounded-md border border-stone-300 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900";
 

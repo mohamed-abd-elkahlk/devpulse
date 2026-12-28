@@ -2,18 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { AdminShell } from "../../components/AdminShell.js";
-import { EmptyState, ErrorState, SkeletonRows, errorMessage } from "../../components/states.js";
+import { AdminShell } from "@/components/AdminShell";
+import { EmptyState, ErrorState, SkeletonRows, errorMessage } from "@/components/states";
 
 const EVENT_STATUS_CLASSES: Record<string, string> = {
   processed: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
   failed: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
   received: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
 };
-import { adminApi } from "../../lib/admin-api.js";
-import { formatDateTime } from "../../lib/format.js";
-import { Button } from "../../components/ui/button.js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/tooltip.js";
+import { adminApi } from "@/lib/admin-api";
+import { formatDateTime } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function EventsPage() {
   const queryClient = useQueryClient();

@@ -19,8 +19,8 @@ Element.prototype.releasePointerCapture ??= () => undefined;
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.scrollIntoView ??= () => undefined;
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
-import { CustomFieldInput, formatCustomValue } from "../src/components/CustomFieldInput.js";
-import type { CustomFieldItem } from "../src/lib/api.js";
+import { CustomFieldInput, formatCustomValue } from "@/components/CustomFieldInput";
+import type { CustomFieldItem } from "@/lib/api";
 
 const field = (over: Partial<CustomFieldItem>): CustomFieldItem => ({
   id: "f1",

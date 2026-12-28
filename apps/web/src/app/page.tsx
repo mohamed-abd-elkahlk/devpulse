@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { ProjectListView } from "../components/ProjectList.js";
-import { RequireAuth } from "../components/RequireAuth.js";
-import { api } from "../lib/api.js";
-import { queryKeys } from "../lib/query-keys.js";
+import { ProjectListView } from "@/components/ProjectList";
+import { RequireAuth } from "@/components/RequireAuth";
+import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 
 export default function HomePage() {
   const { data, isLoading, error } = useQuery({

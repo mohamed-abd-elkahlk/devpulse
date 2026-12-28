@@ -3,11 +3,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { use } from "react";
-import { ActivityList } from "../../../../components/ActivityList.js";
-import { RequireAuth } from "../../../../components/RequireAuth.js";
-import { ErrorState, SkeletonRows, errorMessage } from "../../../../components/states.js";
-import { api } from "../../../../lib/api.js";
-import { Button } from "../../../../components/ui/button.js";
+import { ActivityList } from "@/components/ActivityList";
+import { RequireAuth } from "@/components/RequireAuth";
+import { ErrorState, SkeletonRows, errorMessage } from "@/components/states";
+import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 export default function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

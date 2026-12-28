@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { JobsTableView } from "../src/components/JobsTable.js";
-import { TooltipProvider } from "../src/components/ui/tooltip.js";
+import { JobsTableView } from "@/components/JobsTable";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 function renderView(ui: React.ReactElement) {
   return render(<TooltipProvider delayDuration={0}>{ui}</TooltipProvider>);
 }
-import type { JobView } from "../src/lib/admin-api.js";
+import type { JobView } from "@/lib/admin-api";
 
 function job(overrides: Partial<JobView> = {}): JobView {
   return {

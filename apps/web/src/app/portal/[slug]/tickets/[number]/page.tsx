@@ -2,12 +2,12 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "../../../../../components/ui/button.js";
-import { ErrorState, LoadingState, errorMessage } from "../../../../../components/states.js";
-import { api } from "../../../../../lib/api.js";
-import { formatDate, formatDateTime } from "../../../../../lib/format.js";
-import { Label } from "../../../../../components/ui/label.js";
-import { Textarea } from "../../../../../components/ui/textarea.js";
+import { Button } from "@/components/ui/button";
+import { ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { api } from "@/lib/api";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type PortalTicket = Awaited<ReturnType<typeof api.getPortalTicket>>;
 

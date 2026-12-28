@@ -3,20 +3,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ErrorState, errorMessage } from "../../../components/states.js";
-import { RequireAuth } from "../../../components/RequireAuth.js";
+import { ErrorState, errorMessage } from "@/components/states";
+import { RequireAuth } from "@/components/RequireAuth";
 import {
   api,
   PROJECT_VISIBILITY,
   ROLE,
   type ProjectRole,
   type ProjectVisibility,
-} from "../../../lib/api.js";
-import { queryKeys } from "../../../lib/query-keys.js";
-import { Input } from "../../../components/ui/input.js";
-import { Label } from "../../../components/ui/label.js";
-import { Button } from "../../../components/ui/button.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select.js";
+} from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function NewProjectPage() {
   const router = useRouter();

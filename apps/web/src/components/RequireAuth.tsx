@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { useAuth } from "../lib/auth.js";
+import { useAuth } from "@/lib/auth";
 import { LoadingState } from "./states.js";
 
 export function RequireAuth({ children }: { children: ReactNode }) {

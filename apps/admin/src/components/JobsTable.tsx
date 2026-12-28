@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import type { JobView } from "../lib/admin-api.js";
+import type { JobView } from "@/lib/admin-api";
 import { EmptyState, ErrorState, SkeletonRows } from "./states.js";
-import { formatDateTime } from "../lib/format.js";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "./ui/button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.js";
 

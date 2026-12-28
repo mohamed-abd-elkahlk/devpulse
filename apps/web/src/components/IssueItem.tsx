@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { Issue } from "../lib/api.js";
+import type { Issue } from "@/lib/api";
 import { Avatar } from "./Avatar.js";
-import { formatDate } from "../lib/format.js";
+import { formatDate } from "@/lib/format";
 
 const PRIORITY_CLASSES: Record<Issue["priority"], string> = {
   none: "",

@@ -3,11 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ErrorState, errorMessage } from "../../components/states.js";
-import { Button } from "../../components/ui/button.js";
-import { Input } from "../../components/ui/input.js";
-import { Label } from "../../components/ui/label.js";
-import { adminApi } from "../../lib/admin-api.js";
+import { ErrorState, errorMessage } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { adminApi } from "@/lib/admin-api";
 
 export default function LoginPage() {
   const router = useRouter();

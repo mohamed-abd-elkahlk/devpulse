@@ -2,13 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { AdminShell } from "../../components/AdminShell.js";
-import { JobsTableView } from "../../components/JobsTable.js";
-import { ErrorState, errorMessage } from "../../components/states.js";
-import { adminApi } from "../../lib/admin-api.js";
-import { Label } from "../../components/ui/label.js";
-import { Button } from "../../components/ui/button.js";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select.js";
+import { AdminShell } from "@/components/AdminShell";
+import { JobsTableView } from "@/components/JobsTable";
+import { ErrorState, errorMessage } from "@/components/states";
+import { adminApi } from "@/lib/admin-api";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function JobsPage() {
   const queryClient = useQueryClient();

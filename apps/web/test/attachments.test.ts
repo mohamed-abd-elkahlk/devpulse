@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes } from "../src/lib/api.js";
+import { formatBytes } from "@/lib/api";
 
 describe("formatBytes", () => {
   it("formats bytes, KiB and MiB readably", () => {

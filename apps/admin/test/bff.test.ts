@@ -2,15 +2,15 @@
 import { createHmac } from "node:crypto";
 import argon2 from "argon2";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { GET as jobsGet } from "../src/app/api/admin/jobs/route.js";
-import { POST as retryPost } from "../src/app/api/admin/jobs/[id]/retry/route.js";
-import { GET as statsGet } from "../src/app/api/admin/stats/route.js";
-import { GET as eventsGet } from "../src/app/api/admin/events/route.js";
-import { GET as healthGet } from "../src/app/api/admin/health/route.js";
-import { POST as logoutPost } from "../src/app/api/admin/logout/route.js";
-import { POST as loginPost } from "../src/app/api/admin/login/route.js";
-import { GET as adminsGet } from "../src/app/api/admin/admins/route.js";
-import { signSession } from "../src/lib/server/session.js";
+import { GET as jobsGet } from "@/app/api/admin/jobs/route";
+import { POST as retryPost } from "@/app/api/admin/jobs/[id]/retry/route";
+import { GET as statsGet } from "@/app/api/admin/stats/route";
+import { GET as eventsGet } from "@/app/api/admin/events/route";
+import { GET as healthGet } from "@/app/api/admin/health/route";
+import { POST as logoutPost } from "@/app/api/admin/logout/route";
+import { POST as loginPost } from "@/app/api/admin/login/route";
+import { GET as adminsGet } from "@/app/api/admin/admins/route";
+import { signSession } from "@/lib/server/session";
 
 const BASE = "http://localhost:3001";
 let upstreamCalls: Array<{ url: string; init?: RequestInit }> = [];

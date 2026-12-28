@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { ErrorState, errorMessage } from "../../components/states.js";
-import { Button } from "../../components/ui/button.js";
-import { Field, FieldError, FieldLabel } from "../../components/ui/field.js";
-import { Input } from "../../components/ui/input.js";
-import { API_URL, api } from "../../lib/api.js";
-import { useAuth } from "../../lib/auth.js";
-import { useI18n } from "../../lib/i18n.js";
+import { ErrorState, errorMessage } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { API_URL, api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),

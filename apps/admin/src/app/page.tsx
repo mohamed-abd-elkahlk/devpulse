@@ -3,10 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AdminShell } from "../components/AdminShell.js";
-import { ErrorState, LoadingState, errorMessage } from "../components/states.js";
-import { adminApi } from "../lib/admin-api.js";
-import { formatTime } from "../lib/format.js";
+import { AdminShell } from "@/components/AdminShell";
+import { ErrorState, LoadingState, errorMessage } from "@/components/states";
+import { adminApi } from "@/lib/admin-api";
+import { formatTime } from "@/lib/format";
 
 export default function DashboardPage() {
   const health = useQuery({

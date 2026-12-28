@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Project } from "../lib/api.js";
+import type { Project } from "@/lib/api";
 import { EmptyState, ErrorState, LoadingState } from "./states.js";
 
 export function ProjectListView({

@@ -1,6 +1,6 @@
-import type { ActivityItem } from "../lib/api.js";
-import { formatDateTime, formatRelativeTime } from "../lib/format.js";
-import { useI18n } from "../lib/i18n.js";
+import type { ActivityItem } from "@/lib/api";
+import { formatDateTime, formatRelativeTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { Avatar } from "./Avatar.js";
 import { EmptyState } from "./states.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.js";
