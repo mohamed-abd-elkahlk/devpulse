@@ -145,18 +145,26 @@ mod tests {
     use std::collections::HashMap;
 
     fn load_with_env(pairs: &[(&str, &str)]) -> Result<Config> {
-        let map: HashMap<String, String> =
-            pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let map: HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         load_with(|key| map.get(key).cloned())
     }
 
     #[test]
     fn readyz_checks_defaults_none_and_invalid() {
         let base: [(&str, &str); 2] = [
-            ("DATABASE_URL", "postgres://devpulse:x@localhost:5432/devpulse"),
+            (
+                "DATABASE_URL",
+                "postgres://devpulse:x@localhost:5432/devpulse",
+            ),
             ("ADMIN_INTERNAL_TOKEN", "test-admin-token-123456"),
         ];
-        assert_eq!(load_with_env(&base).unwrap().readyz_checks, vec!["postgres".to_string()]);
+        assert_eq!(
+            load_with_env(&base).unwrap().readyz_checks,
+            vec!["postgres".to_string()]
+        );
         let mut with_none = base.to_vec();
         with_none.push(("READYZ_CHECKS", "none"));
         assert!(load_with_env(&with_none).unwrap().readyz_checks.is_empty());
@@ -169,13 +177,19 @@ mod tests {
     fn production_guards_reject_placeholder_secrets() {
         let cfg = load_with_env(&[
             ("NODE_ENV", "production"),
-            ("DATABASE_URL", "postgres://devpulse:change-me@localhost:5432/devpulse"),
+            (
+                "DATABASE_URL",
+                "postgres://devpulse:change-me@localhost:5432/devpulse",
+            ),
             ("ADMIN_INTERNAL_TOKEN", "test-admin-token-123456"),
         ]);
         assert!(cfg.is_err());
         let cfg = load_with_env(&[
             ("NODE_ENV", "production"),
-            ("DATABASE_URL", "postgres://devpulse:a-real-long-password-123@localhost:5432/devpulse"),
+            (
+                "DATABASE_URL",
+                "postgres://devpulse:a-real-long-password-123@localhost:5432/devpulse",
+            ),
             ("ADMIN_INTERNAL_TOKEN", "short"),
         ]);
         assert!(cfg.is_err());

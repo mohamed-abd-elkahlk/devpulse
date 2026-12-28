@@ -49,13 +49,15 @@ fn ticket(sub: &str, exp_offset: i64) -> String {
 type MembershipMap = HashMap<(String, String), MemberCheck>;
 
 fn fake_membership(map: MembershipMap) -> ws_service::membership::MembershipChecker {
-    Arc::new(move |project_id: String, user_id: String, _request_id: Option<String>| {
-        let result = map
-            .get(&(project_id, user_id))
-            .copied()
-            .unwrap_or(MemberCheck::NotMember);
-        Box::pin(async move { result })
-    })
+    Arc::new(
+        move |project_id: String, user_id: String, _request_id: Option<String>| {
+            let result = map
+                .get(&(project_id, user_id))
+                .copied()
+                .unwrap_or(MemberCheck::NotMember);
+            Box::pin(async move { result })
+        },
+    )
 }
 
 struct TestServer {
@@ -160,7 +162,10 @@ async fn next_presence(stream: &mut Ws, user: &str) -> String {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
     loop {
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        assert!(!remaining.is_zero(), "timed out waiting for presence of {user}");
+        assert!(
+            !remaining.is_zero(),
+            "timed out waiting for presence of {user}"
+        );
         let frame = next_raw_text(stream, remaining.as_millis() as u64)
             .await
             .expect("presence frame");
@@ -400,7 +405,12 @@ async fn disconnect_cleans_up_room() {
 
 #[tokio::test]
 async fn typing_relayed_only_to_subscribed_room() {
-    let server = spawn(members(&[("p1", "user1"), ("p1", "user2"), ("p2", "user3")])).await;
+    let server = spawn(members(&[
+        ("p1", "user1"),
+        ("p1", "user2"),
+        ("p2", "user3"),
+    ]))
+    .await;
     let mut c1 = connect(server.addr, &ticket("user1", 60)).await;
     let mut c2 = connect(server.addr, &ticket("user2", 60)).await;
     let mut c3 = connect(server.addr, &ticket("user3", 60)).await;
@@ -421,7 +431,10 @@ async fn typing_relayed_only_to_subscribed_room() {
     let deadline = std::time::Instant::now() + Duration::from_millis(700);
     while std::time::Instant::now() < deadline {
         match next_raw_text(&mut c2, 700).await {
-            Some(frame) => assert!(!frame.contains("\"typing\""), "unexpected typing frame: {frame}"),
+            Some(frame) => assert!(
+                !frame.contains("\"typing\""),
+                "unexpected typing frame: {frame}"
+            ),
             None => break,
         }
     }
@@ -435,7 +448,10 @@ async fn typing_relayed_only_to_subscribed_room() {
     .await
     .unwrap();
     let got = next_text(&mut c2, 5_000).await.expect("typing frame");
-    assert!(got.contains("\"typing\"") && got.contains("user1"), "got: {got}");
+    assert!(
+        got.contains("\"typing\"") && got.contains("user1"),
+        "got: {got}"
+    );
     assert!(got.contains("i1"), "got: {got}");
 
     server.stop().await;
@@ -447,19 +463,28 @@ async fn presence_broadcast_on_subscribe_and_disconnect() {
     let mut c1 = connect(server.addr, &ticket("user1", 60)).await;
     assert!(subscribe(&mut c1, "p1").await.contains("subscribed"));
     let own = next_presence(&mut c1, "user1").await;
-    assert!(own.contains("\"presence\"") && own.contains("user1"), "own: {own}");
+    assert!(
+        own.contains("\"presence\"") && own.contains("user1"),
+        "own: {own}"
+    );
     assert!(own.contains("\"online\":true"), "own: {own}");
 
     let mut c2 = connect(server.addr, &ticket("user2", 60)).await;
     assert!(subscribe(&mut c2, "p1").await.contains("subscribed"));
     let joined = next_presence(&mut c1, "user2").await;
-    assert!(joined.contains("\"presence\"") && joined.contains("user2"), "joined: {joined}");
+    assert!(
+        joined.contains("\"presence\"") && joined.contains("user2"),
+        "joined: {joined}"
+    );
     assert!(joined.contains("\"online\":true"), "joined: {joined}");
 
     c2.close(None).await.ok();
     drop(c2);
     let left = next_presence(&mut c1, "user2").await;
-    assert!(left.contains("\"presence\"") && left.contains("user2"), "left: {left}");
+    assert!(
+        left.contains("\"presence\"") && left.contains("user2"),
+        "left: {left}"
+    );
     assert!(left.contains("\"online\":false"), "left: {left}");
 
     server.stop().await;

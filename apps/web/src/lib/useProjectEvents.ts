@@ -117,13 +117,16 @@ export function useProjectEvents(projectId: string | null): {
     };
     beat();
     const beatTimer = setInterval(beat, 30_000);
+    // Capture ref values for cleanup (lint: refs may change before cleanup runs).
+    const typingTimersAtMount = typingTimers.current;
+    const viewingTimersAtMount = viewingTimers.current;
 
     return () => {
       clearInterval(beatTimer);
-      for (const timer of typingTimers.current.values()) clearTimeout(timer);
-      typingTimers.current.clear();
-      for (const timer of viewingTimers.current.values()) clearTimeout(timer);
-      viewingTimers.current.clear();
+      for (const timer of typingTimersAtMount.values()) clearTimeout(timer);
+      typingTimersAtMount.clear();
+      for (const timer of viewingTimersAtMount.values()) clearTimeout(timer);
+      viewingTimersAtMount.clear();
       setViewingByIssue({});
       setTypingUserIds([]);
       connection.disconnect();

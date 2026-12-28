@@ -61,10 +61,16 @@ impl HttpMembershipChecker {
     }
 
     pub fn checker(self: Arc<Self>) -> MembershipChecker {
-        Arc::new(move |project_id: String, user_id: String, request_id: Option<String>| {
-            let checker = self.clone();
-            Box::pin(async move { checker.check(&project_id, &user_id, request_id.as_deref()).await })
-        })
+        Arc::new(
+            move |project_id: String, user_id: String, request_id: Option<String>| {
+                let checker = self.clone();
+                Box::pin(async move {
+                    checker
+                        .check(&project_id, &user_id, request_id.as_deref())
+                        .await
+                })
+            },
+        )
     }
 
     pub async fn check(

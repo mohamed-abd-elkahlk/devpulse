@@ -36,7 +36,9 @@ pub async fn process_job(
         Some(rid) => {
             info!(job_id = %job.id, job_type = %job.job_type, attempt = job.attempts, request_id = %rid, "processing")
         }
-        None => info!(job_id = %job.id, job_type = %job.job_type, attempt = job.attempts, "processing"),
+        None => {
+            info!(job_id = %job.id, job_type = %job.job_type, attempt = job.attempts, "processing")
+        }
     }
     let result = match job.job_type.as_str() {
         "notify_user" => notify_user::handle(smtp, job.payload.clone()).await,

@@ -61,7 +61,6 @@ export {
   WORKSPACE_ROLE,
 } from "@devpulse/shared-types";
 import type {
-  AutomationActionType,
   AutomationTrigger,
   CustomFieldType,
   IssueLinkType,

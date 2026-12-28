@@ -17,9 +17,7 @@ async fn healthz() -> Json<Value> {
     Json(json!({ "status": "ok" }))
 }
 
-async fn readyz(
-    State((probe, checks)): State<(Probe, Vec<String>)>,
-) -> (StatusCode, Json<Value>) {
+async fn readyz(State((probe, checks)): State<(Probe, Vec<String>)>) -> (StatusCode, Json<Value>) {
     // READYZ_CHECKS env decides which checks gate readiness (default all).
     let mut results = serde_json::Map::new();
     let mut ready = true;
@@ -34,8 +32,5 @@ async fn readyz(
     } else {
         StatusCode::SERVICE_UNAVAILABLE
     };
-    (
-        code,
-        Json(json!({ "status": status, "checks": results })),
-    )
+    (code, Json(json!({ "status": status, "checks": results })))
 }

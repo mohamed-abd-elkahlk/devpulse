@@ -27,6 +27,9 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 COPY --from=builder /app/apps/web/.next/standalone ./
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
+# Strip npm/corepack: standalone runtime never invokes them (bundled npm
+# would otherwise flag transitive CVEs in the image scan).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --retries=3 \

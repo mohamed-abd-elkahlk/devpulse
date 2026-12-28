@@ -18,6 +18,9 @@ RUN pnpm --filter @devpulse/webhook-api deploy --prod --legacy /prod
 FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 WORKDIR /prod
 COPY --from=builder /prod ./
+# Strip npm/corepack: runtime never invokes them, and the base image's
+# bundled npm carries known-vulnerable transitive deps (tar/pacote/…).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack
 ENV NODE_ENV=production
 USER node
 EXPOSE 4300

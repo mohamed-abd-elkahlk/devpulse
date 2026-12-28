@@ -134,6 +134,7 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
       setCustomValues((issue.customValues ?? {}) as Record<string, CustomValue>);
       setReviewerIds(issue.reviewers ?? []);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form sync runs on issue identity change only, not every refetch
   }, [issue?.id]);
 
   const members = membersQuery.data?.items ?? [];

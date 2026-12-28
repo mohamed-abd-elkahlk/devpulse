@@ -150,12 +150,7 @@ fn presence_message(project_id: &str, user_id: &str, online: bool) -> String {
     .to_string()
 }
 
-fn spawn_presence_report(
-    state: &WsState,
-    user_id: &str,
-    online: bool,
-    request_id: Option<String>,
-) {
+fn spawn_presence_report(state: &WsState, user_id: &str, online: bool, request_id: Option<String>) {
     let reporter = state.presence.clone();
     let user_id = user_id.to_string();
     tokio::spawn(async move {

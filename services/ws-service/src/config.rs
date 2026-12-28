@@ -109,8 +109,10 @@ mod tests {
     use std::collections::HashMap;
 
     fn load_with_env(pairs: &[(&str, &str)]) -> Result<Config> {
-        let map: HashMap<String, String> =
-            pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let map: HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         load_with(|key| map.get(key).cloned())
     }
 
@@ -122,8 +124,10 @@ mod tests {
 
     #[test]
     fn readyz_checks_defaults_none_and_invalid() {
-        let mut env: HashMap<String, String> =
-            BASE.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let mut env: HashMap<String, String> = BASE
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         let cfg = load_with(|k| env.get(k).cloned()).unwrap();
         assert_eq!(cfg.readyz_checks, vec!["redis".to_string()]);
         env.insert("READYZ_CHECKS".into(), "none".into());

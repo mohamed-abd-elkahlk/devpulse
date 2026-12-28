@@ -33,6 +33,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /prod
 COPY --from=builder --chown=node:node /prod ./
+# Strip npm/corepack: runtime never invokes them, and the base image's
+# bundled npm carries known-vulnerable transitive deps (tar/pacote/…).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack
 ENV NODE_ENV=production \
     CHECKPOINT_DISABLE=1 \
     PRISMA_SCHEMA_ENGINE_BINARY=/prod/.prisma-engines/schema-engine

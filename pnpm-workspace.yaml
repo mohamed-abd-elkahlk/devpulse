@@ -4,6 +4,12 @@ packages:
   - "packages/*"
 onlyBuiltDependencies:
   - esbuild
+# Security overrides (Trivy HIGH/CRITICAL fixes pinned by range where a
+# parent constrains the major line).
+overrides:
+  effect: "^3.22.1"
+  deepmerge-ts: "^8.0.0"
+  postcss: "^8.5.35"
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true

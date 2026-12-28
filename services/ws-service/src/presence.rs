@@ -56,12 +56,16 @@ impl HttpPresenceReporter {
     }
 
     pub fn reporter(self: Arc<Self>) -> PresenceReporter {
-        Arc::new(move |user_id: String, online: bool, request_id: Option<String>| {
-            let reporter = self.clone();
-            Box::pin(async move {
-                let _ = reporter.report(&user_id, online, request_id.as_deref()).await;
-            })
-        })
+        Arc::new(
+            move |user_id: String, online: bool, request_id: Option<String>| {
+                let reporter = self.clone();
+                Box::pin(async move {
+                    let _ = reporter
+                        .report(&user_id, online, request_id.as_deref())
+                        .await;
+                })
+            },
+        )
     }
 
     async fn report(&self, user_id: &str, online: bool, request_id: Option<&str>) -> Result<()> {

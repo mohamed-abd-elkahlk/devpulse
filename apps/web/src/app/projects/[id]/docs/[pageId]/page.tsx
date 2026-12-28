@@ -48,6 +48,7 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
       setTitle(page.title);
       setBodyMd(page.bodyMd);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- editor sync runs on page identity change only, not every refetch
   }, [page?.id]);
 
   const invalidate = () =>
