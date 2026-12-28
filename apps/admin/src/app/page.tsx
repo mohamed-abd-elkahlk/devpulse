@@ -6,6 +6,7 @@ import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, X
 import { AdminShell } from "../components/AdminShell.js";
 import { ErrorState, LoadingState, errorMessage } from "../components/states.js";
 import { adminApi } from "../lib/admin-api.js";
+import { formatTime } from "../lib/format.js";
 
 export default function DashboardPage() {
   const health = useQuery({
@@ -22,7 +23,7 @@ export default function DashboardPage() {
   const chartData = useMemo(
     () =>
       (stats.data?.throughput ?? []).map((point) => ({
-        time: new Date(point.minute).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        time: formatTime(point.minute),
         succeeded: point.succeeded,
         failed: point.failed,
       })),

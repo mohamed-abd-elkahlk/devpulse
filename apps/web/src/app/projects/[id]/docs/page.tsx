@@ -8,6 +8,12 @@ import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../
 import { api } from "../../../../lib/api.js";
 import { useAuth } from "../../../../lib/auth.js";
 import { queryKeys } from "../../../../lib/query-keys.js";
+import { formatDate } from "../../../../lib/format.js";
+import { Input } from "../../../../components/ui/input.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Textarea } from "../../../../components/ui/textarea.js";
+import { Button } from "../../../../components/ui/button.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
 
 export default function ProjectDocsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -83,7 +89,7 @@ export default function ProjectDocsPage({ params }: { params: Promise<{ id: stri
                 <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs dark:bg-stone-800">locked</span>
               ) : null}
               <span className="ml-auto text-xs text-stone-500">
-                updated {new Date(page.updatedAt).toLocaleDateString()}
+                updated {formatDate(page.updatedAt)}
               </span>
             </li>
           ))}
@@ -94,29 +100,34 @@ export default function ProjectDocsPage({ params }: { params: Promise<{ id: stri
         <form onSubmit={onCreate} className="max-w-xl space-y-3">
           <h2 className="font-semibold">New page</h2>
           <div>
-            <label htmlFor="page-title" className="mb-1 block text-sm font-medium">Title</label>
-            <input id="page-title" required value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+            <Label htmlFor="page-title" className="mb-1 block text-sm font-medium">Title</Label>
+            <Input id="page-title" required value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
           </div>
           <div>
-            <label htmlFor="page-parent" className="mb-1 block text-sm font-medium">Parent page (optional)</label>
-            <select id="page-parent" value={parentId} onChange={(e) => setParentId(e.target.value)} className={inputClass}>
-              <option value="">Top level</option>
+            <Label htmlFor="page-parent" className="mb-1 block text-sm font-medium">Parent page (optional)</Label>
+            <Select value={parentId || "__none__"} onValueChange={(v) => setParentId((v === "__none__" ? "" : v))}>
+              <SelectTrigger id="page-parent" className={inputClass}>
+                <SelectValue placeholder="Top level" />
+              </SelectTrigger>
+              <SelectContent>
+                {/* items */}<SelectItem value="__none__">Top level</SelectItem>
               {pages.map((p) => (
-                <option key={p.id} value={p.id}>{p.title}</option>
+                <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <label htmlFor="page-body" className="mb-1 block text-sm font-medium">Body (Markdown)</label>
-            <textarea id="page-body" rows={8} value={bodyMd} onChange={(e) => setBodyMd(e.target.value)} className={inputClass} />
+            <Label htmlFor="page-body" className="mb-1 block text-sm font-medium">Body (Markdown)</Label>
+            <Textarea id="page-body" rows={8} value={bodyMd} onChange={(e) => setBodyMd(e.target.value)} className={inputClass} />
           </div>
-          <button
+          <Button
             type="submit"
             disabled={createMutation.isPending}
             className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900"
           >
             {createMutation.isPending ? "Creating…" : "Create page"}
-          </button>
+          </Button>
         </form>
       ) : (
         <p className="text-sm text-stone-500">Your role can read docs but not create pages.</p>

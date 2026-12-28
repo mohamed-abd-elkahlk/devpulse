@@ -7,6 +7,10 @@ import { Button } from "../../../components/ui/button.js";
 import { Input } from "../../../components/ui/input.js";
 import { ErrorState, LoadingState, errorMessage } from "../../../components/states.js";
 import { api } from "../../../lib/api.js";
+import { Checkbox } from "../../../components/ui/checkbox.js";
+import { Label } from "../../../components/ui/label.js";
+import { Textarea } from "../../../components/ui/textarea.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select.js";
 
 export default function PortalPage() {
   const params = useParams<{ slug: string }>();
@@ -81,26 +85,26 @@ export default function PortalPage() {
       <form onSubmit={onSubmit} className="space-y-3">
         {desk.requestTypes.length > 0 ? (
           <div>
-            <label htmlFor="request-type" className="mb-1 block text-sm font-medium">Request type</label>
-            <select
-              id="request-type"
-              value={selectedType?.id ?? ""}
-              onChange={(e) => setRequestTypeId(e.target.value)}
-              className={inputClass}
-            >
-              {desk.requestTypes.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
+            <Label htmlFor="request-type" className="mb-1 block text-sm font-medium">Request type</Label>
+            <Select value={selectedType?.id ?? ""} onValueChange={(v) => setRequestTypeId(v)}>
+              <SelectTrigger id="request-type" className={inputClass}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {/* items */}{desk.requestTypes.map((t) => (
+                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
         ) : null}
         <div>
-          <label htmlFor="portal-title" className="mb-1 block text-sm font-medium">Title</label>
+          <Label htmlFor="portal-title" className="mb-1 block text-sm font-medium">Title</Label>
           <Input id="portal-title" required value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="portal-desc" className="mb-1 block text-sm font-medium">Description</label>
-          <textarea
+          <Label htmlFor="portal-desc" className="mb-1 block text-sm font-medium">Description</Label>
+          <Textarea
             id="portal-desc"
             rows={5}
             value={description}
@@ -110,29 +114,28 @@ export default function PortalPage() {
         </div>
         {(selectedType?.formFields ?? []).map((f) => (
           <div key={f.key}>
-            <label htmlFor={`pf-${f.key}`} className="mb-1 block text-sm font-medium">
+            <Label htmlFor={`pf-${f.key}`} className="mb-1 block text-sm font-medium">
               {f.label}
               {f.required ? " *" : ""}
-            </label>
+            </Label>
             {f.kind === "select" ? (
-              <select
-                id={`pf-${f.key}`}
-                required={f.required}
-                value={fields[f.key] ?? ""}
-                onChange={(e) => setFields((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                className={inputClass}
-              >
-                <option value="">—</option>
+              <Select value={(fields[f.key] ?? "") || "__none__"} onValueChange={(v) => setFields((prev) => ({ ...prev, [f.key]: (v === "__none__" ? "" : v) }))}>
+                <SelectTrigger id={`pf-${f.key}`} className={inputClass}>
+                  <SelectValue placeholder="—" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">—</SelectItem>
                 {f.options.map((o) => (
-                  <option key={o} value={o}>{o}</option>
+                  <SelectItem key={o} value={o}>{o}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             ) : f.kind === "checkbox" ? (
-              <input
+              <Checkbox
                 id={`pf-${f.key}`}
-                type="checkbox"
+                
                 checked={fields[f.key] === "true"}
-                onChange={(e) => setFields((prev) => ({ ...prev, [f.key]: String(e.target.checked) }))}
+                onCheckedChange={(checked) => setFields((prev) => ({ ...prev, [f.key]: String(checked === true) }))}
               />
             ) : (
               <Input
@@ -146,11 +149,11 @@ export default function PortalPage() {
           </div>
         ))}
         <div>
-          <label htmlFor="customer-name" className="mb-1 block text-sm font-medium">Your name</label>
+          <Label htmlFor="customer-name" className="mb-1 block text-sm font-medium">Your name</Label>
           <Input id="customer-name" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="customer-email" className="mb-1 block text-sm font-medium">Email</label>
+          <Label htmlFor="customer-email" className="mb-1 block text-sm font-medium">Email</Label>
           <Input id="customer-email" type="email" required value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
         </div>
         <Button type="submit" disabled={busy} className="w-full">

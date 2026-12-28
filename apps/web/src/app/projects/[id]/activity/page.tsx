@@ -7,6 +7,7 @@ import { ActivityList } from "../../../../components/ActivityList.js";
 import { RequireAuth } from "../../../../components/RequireAuth.js";
 import { ErrorState, SkeletonRows, errorMessage } from "../../../../components/states.js";
 import { api } from "../../../../lib/api.js";
+import { Button } from "../../../../components/ui/button.js";
 
 export default function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -34,14 +35,14 @@ export default function ActivityPage({ params }: { params: Promise<{ id: string 
         <>
           <ActivityList items={items} />
           {query.hasNextPage ? (
-            <button
+            <Button
               type="button"
               onClick={() => void query.fetchNextPage()}
               disabled={query.isFetchingNextPage}
               className="mt-4 rounded-md border border-stone-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
             >
               {query.isFetchingNextPage ? "Loading…" : "Load more"}
-            </button>
+            </Button>
           ) : null}
         </>
       )}

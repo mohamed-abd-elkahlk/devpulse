@@ -38,6 +38,13 @@ import {
 } from "../../../../lib/api.js";
 import { useAuth } from "../../../../lib/auth.js";
 import { queryKeys } from "../../../../lib/query-keys.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
+import { Button } from "../../../../components/ui/button.js";
+import { Checkbox } from "../../../../components/ui/checkbox.js";
+import { Input } from "../../../../components/ui/input.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Textarea } from "../../../../components/ui/textarea.js";
+import { formatDate, formatDateTime } from "../../../../lib/format.js";
 
 export default function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -582,19 +589,19 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
         <div className="max-w-md space-y-8">
           <form onSubmit={onSave} className="space-y-3">
             <div>
-              <label htmlFor="githubRepoFullName" className="mb-1 block text-sm font-medium">
+              <Label htmlFor="githubRepoFullName" className="mb-1 block text-sm font-medium">
                 GitHub repo (owner/repo)
-              </label>
-              <input id="githubRepoFullName" value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)} placeholder="devpulse/demo" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+              </Label>
+              <Input id="githubRepoFullName" value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)} placeholder="devpulse/demo" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               <p className="mt-1 text-xs text-stone-500">
                 Issues opened on this repo mirror into DevPulse (Phase 5). Clear the field to unlink.
               </p>
             </div>
             <div>
-              <label htmlFor="forgeRepoFullName" className="mb-1 block text-sm font-medium">
+              <Label htmlFor="forgeRepoFullName" className="mb-1 block text-sm font-medium">
                 Forgejo/Gitea repo (owner/repo)
-              </label>
-              <input id="forgeRepoFullName" value={forgeRepo} onChange={(e) => setForgeRepo(e.target.value)} placeholder="team/demo" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+              </Label>
+              <Input id="forgeRepoFullName" value={forgeRepo} onChange={(e) => setForgeRepo(e.target.value)} placeholder="team/demo" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               <p className="mt-1 text-xs text-stone-500">
                 Self-hosted forge (docker compose --profile forge): issues mirror and PRs link the same way.
                 Point the forge webhook at webhook-api /webhooks/forgejo with FORGE_WEBHOOK_SECRET.
@@ -603,35 +610,50 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             {projectQuery.data?.workspaceId ? (
               <>
                 <div>
-                  <label htmlFor="visibility" className="mb-1 block text-sm font-medium">Workspace visibility</label>
-                  <select id="visibility" disabled={!isOwner} value={visibility} onChange={(e) => setVisibility(e.target.value as ProjectVisibility)} className="w-full rounded-md border border-stone-300 px-3 py-2">
-                    <option value={PROJECT_VISIBILITY.PRIVATE}>Private — only project members</option>
-                    <option value={PROJECT_VISIBILITY.WORKSPACE}>Workspace — all workspace members</option>
-                  </select>
+                  <Label htmlFor="visibility" className="mb-1 block text-sm font-medium">Workspace visibility</Label>
+                  <Select value={visibility} onValueChange={(v) => setVisibility(v as ProjectVisibility)} disabled={!isOwner}>
+                    <SelectTrigger id="visibility" className="w-full rounded-md border border-stone-300 px-3 py-2">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {/* items */}<SelectItem value={PROJECT_VISIBILITY.PRIVATE}>Private — only project members</SelectItem>
+                    <SelectItem value={PROJECT_VISIBILITY.WORKSPACE}>Workspace — all workspace members</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <p className="mt-1 text-xs text-stone-500">Only the project owner (or workspace owner) can change this.</p>
                 </div>
                 <div>
-                  <label htmlFor="workspaceDefaultRole" className="mb-1 block text-sm font-medium">Default role for workspace members</label>
-                  <select id="workspaceDefaultRole" disabled={!isOwner} value={workspaceDefaultRole} onChange={(e) => setWorkspaceDefaultRole(e.target.value as ProjectRole)} className="w-full rounded-md border border-stone-300 px-3 py-2">
-                    <option value={ROLE.MAINTAINER}>maintainer</option>
-                    <option value={ROLE.MEMBER}>member</option>
-                    <option value={ROLE.COMMENTER}>commenter</option>
-                    <option value={ROLE.VIEWER}>viewer</option>
-                  </select>
+                  <Label htmlFor="workspaceDefaultRole" className="mb-1 block text-sm font-medium">Default role for workspace members</Label>
+                  <Select value={workspaceDefaultRole} onValueChange={(v) => setWorkspaceDefaultRole(v as ProjectRole)} disabled={!isOwner}>
+                    <SelectTrigger id="workspaceDefaultRole" className="w-full rounded-md border border-stone-300 px-3 py-2">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {/* items */}<SelectItem value={ROLE.MAINTAINER}>maintainer</SelectItem>
+                    <SelectItem value={ROLE.MEMBER}>member</SelectItem>
+                    <SelectItem value={ROLE.COMMENTER}>commenter</SelectItem>
+                    <SelectItem value={ROLE.VIEWER}>viewer</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </>
             ) : null}
             <div>
-              <label htmlFor="terminology" className="mb-1 block text-sm font-medium">Call issues</label>
-              <select id="terminology" value={terminology} onChange={(e) => setTerminology(e.target.value as Terminology)} className="w-full rounded-md border border-stone-300 px-3 py-2">
-                {TERMINOLOGIES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+              <Label htmlFor="terminology" className="mb-1 block text-sm font-medium">Call issues</Label>
+              <Select value={terminology} onValueChange={(v) => setTerminology(v as Terminology)}>
+                <SelectTrigger id="terminology" className="w-full rounded-md border border-stone-300 px-3 py-2">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}{TERMINOLOGIES.map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
-            <button type="submit" disabled={saveMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+            <Button type="submit" disabled={saveMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
               {saveMutation.isPending ? "Saving…" : "Save settings"}
-            </button>
+            </Button>
           </form>
 
           <div className="border-t border-stone-200 dark:border-stone-800 pt-6">
@@ -645,7 +667,7 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                 {testNotice}
               </p>
             ) : null}
-            <button
+            <Button
               type="button"
               disabled={testMutation.isPending}
               onClick={() => {
@@ -656,7 +678,7 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
               className="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800"
             >
               {testMutation.isPending ? "Sending test event…" : "Send test event"}
-            </button>
+            </Button>
           </div>
 
           <div className="border-t border-stone-200 dark:border-stone-800 pt-6">
@@ -677,30 +699,30 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                   <li key={label.id} className="flex items-center gap-2 text-sm">
                     <span className="h-3 w-3 rounded-full border border-stone-300" style={{ backgroundColor: label.color }} />
                     <span className="flex-1 font-medium">{label.name}</span>
-                    <button
+                    <Button
                       type="button"
                       disabled={deleteLabelMutation.isPending}
                       onClick={() => deleteLabelMutation.mutate(label.id)}
                       className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"
                     >
                       Delete
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             )}
             <form onSubmit={onCreateLabel} className="flex flex-wrap items-end gap-2">
               <div className="flex-1">
-                <label htmlFor="label-name" className="mb-1 block text-sm font-medium">New label</label>
-                <input id="label-name" required maxLength={50} value={labelName} onChange={(e) => setLabelName(e.target.value)} placeholder="bug" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="label-name" className="mb-1 block text-sm font-medium">New label</Label>
+                <Input id="label-name" required maxLength={50} value={labelName} onChange={(e) => setLabelName(e.target.value)} placeholder="bug" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="label-color" className="mb-1 block text-sm font-medium">Color</label>
-                <input id="label-color" type="color" value={labelColor} onChange={(e) => setLabelColor(e.target.value)} className="h-10 w-14 rounded-md border border-stone-300 bg-white px-1" />
+                <Label htmlFor="label-color" className="mb-1 block text-sm font-medium">Color</Label>
+                <Input id="label-color" type="color" value={labelColor} onChange={(e) => setLabelColor(e.target.value)} className="h-10 w-14 rounded-md border border-stone-300 bg-white px-1" />
               </div>
-              <button type="submit" disabled={createLabelMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+              <Button type="submit" disabled={createLabelMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
                 {createLabelMutation.isPending ? "Creating…" : "Create label"}
-              </button>
+              </Button>
             </form>
           </div>
 
@@ -719,14 +741,14 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                 {(issueTypesQuery.data?.items ?? []).map((t) => (
                   <li key={t.id} className="flex items-center gap-2 text-sm">
                     <span className="flex-1 font-medium">{t.name}</span>
-                    <button
+                    <Button
                       type="button"
                       disabled={deleteIssueTypeMutation.isPending}
                       onClick={() => deleteIssueTypeMutation.mutate(t.id)}
                       className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"
                     >
                       Delete
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -739,12 +761,12 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
               className="flex items-end gap-2"
             >
               <div className="flex-1">
-                <label htmlFor="issue-type-name" className="mb-1 block text-sm font-medium">New issue type</label>
-                <input id="issue-type-name" required maxLength={100} value={issueTypeName} onChange={(e) => setIssueTypeName(e.target.value)} placeholder="Chore" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="issue-type-name" className="mb-1 block text-sm font-medium">New issue type</Label>
+                <Input id="issue-type-name" required maxLength={100} value={issueTypeName} onChange={(e) => setIssueTypeName(e.target.value)} placeholder="Chore" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
-              <button type="submit" disabled={createIssueTypeMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+              <Button type="submit" disabled={createIssueTypeMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
                 Create type
-              </button>
+              </Button>
             </form>
           </div>
 
@@ -775,14 +797,14 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                           : " · all types"}
                       </span>
                     </span>
-                    <button
+                    <Button
                       type="button"
                       disabled={deleteFieldMutation.isPending}
                       onClick={() => deleteFieldMutation.mutate(f.id)}
                       className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"
                     >
                       Delete
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -795,38 +817,48 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
               className="grid gap-2 sm:grid-cols-2"
             >
               <div>
-                <label htmlFor="field-name" className="mb-1 block text-sm font-medium">Field name</label>
-                <input id="field-name" required maxLength={100} value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Environment" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="field-name" className="mb-1 block text-sm font-medium">Field name</Label>
+                <Input id="field-name" required maxLength={100} value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Environment" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="field-type" className="mb-1 block text-sm font-medium">Kind</label>
-                <select id="field-type" value={fieldType} onChange={(e) => setFieldType(e.target.value as CustomFieldType)} className="w-full rounded-md border border-stone-300 px-3 py-2">
-                  {CUSTOM_FIELD_TYPES.map((t) => (
-                    <option key={t} value={t}>{t}</option>
+                <Label htmlFor="field-type" className="mb-1 block text-sm font-medium">Kind</Label>
+                <Select value={fieldType} onValueChange={(v) => setFieldType(v as CustomFieldType)}>
+                  <SelectTrigger id="field-type" className="w-full rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}{CUSTOM_FIELD_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
-                </select>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="field-applies" className="mb-1 block text-sm font-medium">Applies to</label>
-                <select id="field-applies" value={fieldIssueTypeId} onChange={(e) => setFieldIssueTypeId(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2">
-                  <option value="">All issue types</option>
+                <Label htmlFor="field-applies" className="mb-1 block text-sm font-medium">Applies to</Label>
+                <Select value={fieldIssueTypeId || "__none__"} onValueChange={(v) => setFieldIssueTypeId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="field-applies" className="w-full rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue placeholder="All issue types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">All issue types</SelectItem>
                   {(issueTypesQuery.data?.items ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>{t.name} only</option>
+                    <SelectItem key={t.id} value={t.id}>{t.name} only</SelectItem>
                   ))}
-                </select>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="field-options" className="mb-1 block text-sm font-medium">Options (select kinds, comma-separated)</label>
-                <input id="field-options" value={fieldOptions} onChange={(e) => setFieldOptions(e.target.value)} placeholder="prod, staging" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="field-options" className="mb-1 block text-sm font-medium">Options (select kinds, comma-separated)</Label>
+                <Input id="field-options" value={fieldOptions} onChange={(e) => setFieldOptions(e.target.value)} placeholder="prod, staging" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={fieldRequired} onChange={(e) => setFieldRequired(e.target.checked)} />
+              <Label className="flex items-center gap-2 text-sm">
+                <Checkbox  checked={fieldRequired} onCheckedChange={(checked) => setFieldRequired(checked === true)} />
                 Required
-              </label>
+              </Label>
               <div>
-                <button type="submit" disabled={createFieldMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+                <Button type="submit" disabled={createFieldMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
                   Create field
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -837,19 +869,19 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             {(templatesQuery.data?.items ?? []).map((t) => (
               <div key={t.id} className="flex items-center gap-2 text-sm">
                 <span className="flex-1 font-medium">{t.name} <span className="text-stone-500">— {t.title}</span></span>
-                <button type="button" disabled={deleteTemplateMutation.isPending} onClick={() => deleteTemplateMutation.mutate(t.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                <Button type="button" disabled={deleteTemplateMutation.isPending} onClick={() => deleteTemplateMutation.mutate(t.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (templateName.trim() && templateTitle.trim()) createTemplateMutation.mutate(); }} className="mt-2 flex flex-wrap gap-1.5">
               <div className="flex-1">
-                <label htmlFor="tpl-name" className="mb-1 block text-sm font-medium">Template name</label>
-                <input id="tpl-name" required value={templateName} onChange={(e) => setTemplateName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="tpl-name" className="mb-1 block text-sm font-medium">Template name</Label>
+                <Input id="tpl-name" required value={templateName} onChange={(e) => setTemplateName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div className="flex-1">
-                <label htmlFor="tpl-title" className="mb-1 block text-sm font-medium">Issue title</label>
-                <input id="tpl-title" required value={templateTitle} onChange={(e) => setTemplateTitle(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="tpl-title" className="mb-1 block text-sm font-medium">Issue title</Label>
+                <Input id="tpl-title" required value={templateTitle} onChange={(e) => setTemplateTitle(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
-              <button type="submit" disabled={createTemplateMutation.isPending} className="self-end rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create template</button>
+              <Button type="submit" disabled={createTemplateMutation.isPending} className="self-end rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create template</Button>
             </form>
           </div>
 
@@ -858,27 +890,32 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             <p className="mb-3 text-xs text-stone-500">Created automatically on schedule (in your timezone). One issue per slot, even across restarts.</p>
             {(recurringQuery.data?.items ?? []).map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="flex-1 font-medium">{r.title} <span className="text-stone-500">· {r.recurrence} {r.timeOfDay} · next {new Date(r.nextRunAt).toLocaleString()}{r.enabled ? "" : " · disabled"}</span></span>
-                <button type="button" disabled={runRecurringMutation.isPending} onClick={() => runRecurringMutation.mutate(r.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Run if due</button>
-                <button type="button" disabled={deleteRecurringMutation.isPending} onClick={() => deleteRecurringMutation.mutate(r.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                <span className="flex-1 font-medium">{r.title} <span className="text-stone-500">· {r.recurrence} {r.timeOfDay} · next {formatDateTime(r.nextRunAt)}{r.enabled ? "" : " · disabled"}</span></span>
+                <Button size="sm" type="button" disabled={runRecurringMutation.isPending} onClick={() => runRecurringMutation.mutate(r.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Run if due</Button>
+                <Button type="button" disabled={deleteRecurringMutation.isPending} onClick={() => deleteRecurringMutation.mutate(r.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (recurringTitle.trim()) createRecurringMutation.mutate(); }} className="mt-2 flex flex-wrap items-end gap-1.5">
               <div className="flex-1">
-                <label htmlFor="rec-title" className="mb-1 block text-sm font-medium">Issue title</label>
-                <input id="rec-title" required value={recurringTitle} onChange={(e) => setRecurringTitle(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="rec-title" className="mb-1 block text-sm font-medium">Issue title</Label>
+                <Input id="rec-title" required value={recurringTitle} onChange={(e) => setRecurringTitle(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="recurrence" className="mb-1 block text-sm font-medium">Schedule</label>
-                <select id="recurrence" value={recurrence} onChange={(e) => setRecurrence(e.target.value as Recurrence)} className="rounded-md border border-stone-300 px-3 py-2">
-                  {RECURRENCES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                <Label htmlFor="recurrence" className="mb-1 block text-sm font-medium">Schedule</Label>
+                <Select value={recurrence} onValueChange={(v) => setRecurrence(v as Recurrence)}>
+                  <SelectTrigger id="recurrence" className="rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}{RECURRENCES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="rec-time" className="mb-1 block text-sm font-medium">Time</label>
-                <input id="rec-time" type="time" value={recurringTime} onChange={(e) => setRecurringTime(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="rec-time" className="mb-1 block text-sm font-medium">Time</Label>
+                <Input id="rec-time" type="time" value={recurringTime} onChange={(e) => setRecurringTime(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2" />
               </div>
-              <button type="submit" disabled={createRecurringMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create rule</button>
+              <Button type="submit" disabled={createRecurringMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create rule</Button>
             </form>
           </div>
 
@@ -888,43 +925,58 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             {(automationRulesQuery.data?.items ?? []).map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="flex-1 font-medium">{r.name} <span className="text-stone-500">· {r.trigger} · {(r.actions as AutomationAction[]).map((a) => a.type).join(", ")}{r.enabled ? "" : " · disabled"}</span></span>
-                <button type="button" disabled={deleteRuleMutation.isPending} onClick={() => deleteRuleMutation.mutate(r.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                <Button type="button" disabled={deleteRuleMutation.isPending} onClick={() => deleteRuleMutation.mutate(r.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (ruleName.trim() && ruleActionValue) createRuleMutation.mutate(); }} className="mt-2 flex flex-wrap items-end gap-1.5">
               <div className="flex-1">
-                <label htmlFor="rule-name" className="mb-1 block text-sm font-medium">Rule name</label>
-                <input id="rule-name" required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="rule-name" className="mb-1 block text-sm font-medium">Rule name</Label>
+                <Input id="rule-name" required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="rule-trigger" className="mb-1 block text-sm font-medium">Trigger</label>
-                <select id="rule-trigger" value={ruleTrigger} onChange={(e) => setRuleTrigger(e.target.value as AutomationTrigger)} className="rounded-md border border-stone-300 px-3 py-2">
-                  {AUTOMATION_TRIGGERS.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                <Label htmlFor="rule-trigger" className="mb-1 block text-sm font-medium">Trigger</Label>
+                <Select value={ruleTrigger} onValueChange={(v) => setRuleTrigger(v as AutomationTrigger)}>
+                  <SelectTrigger id="rule-trigger" className="rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}{AUTOMATION_TRIGGERS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="rule-action" className="mb-1 block text-sm font-medium">Action</label>
-                <select id="rule-action" value={ruleActionType} onChange={(e) => { setRuleActionType(e.target.value as AutomationAction["type"]); setRuleActionValue(""); }} className="rounded-md border border-stone-300 px-3 py-2">
-                  <option value="assign">Assign to…</option>
-                  <option value="set_priority">Set priority</option>
-                  <option value="set_status">Set status</option>
-                  <option value="add_label">Add label</option>
-                </select>
+                <Label htmlFor="rule-action" className="mb-1 block text-sm font-medium">Action</Label>
+                <Select value={ruleActionType} onValueChange={(v) => { setRuleActionType(v as AutomationAction["type"]); setRuleActionValue(""); }}>
+                  <SelectTrigger id="rule-action" className="rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="assign">Assign to…</SelectItem>
+                  <SelectItem value="set_priority">Set priority</SelectItem>
+                  <SelectItem value="set_status">Set status</SelectItem>
+                  <SelectItem value="add_label">Add label</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="rule-value" className="mb-1 block text-sm font-medium">Value</label>
-                <select id="rule-value" required value={ruleActionValue} onChange={(e) => setRuleActionValue(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2">
-                  <option value="">Choose…</option>
+                <Label htmlFor="rule-value" className="mb-1 block text-sm font-medium">Value</Label>
+                <Select value={ruleActionValue || "__none__"} onValueChange={(v) => setRuleActionValue((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="rule-value" className="rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue placeholder="Choose…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Choose…</SelectItem>
                   {ruleActionType === "assign"
-                    ? (membersQuery.data?.items ?? []).map((m) => <option key={m.userId} value={m.userId}>{m.user?.name ?? m.userId}</option>)
+                    ? (membersQuery.data?.items ?? []).map((m) => <SelectItem key={m.userId} value={m.userId}>{m.user?.name ?? m.userId}</SelectItem>)
                     : ruleActionType === "add_label"
-                      ? (labelsQuery.data?.items ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)
+                      ? (labelsQuery.data?.items ?? []).map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)
                       : ruleActionType === "set_priority"
-                        ? ["none", "low", "medium", "high", "urgent"].map((p) => <option key={p} value={p}>{p}</option>)
-                        : ["open", "in_progress", "done"].map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                        ? ["none", "low", "medium", "high", "urgent"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)
+                        : ["open", "in_progress", "done"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
-              <button type="submit" disabled={createRuleMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create rule</button>
+              <Button type="submit" disabled={createRuleMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create rule</Button>
             </form>
             <h3 className="mb-1 mt-4 text-sm font-semibold">Recent runs</h3>
             {(automationRunsQuery.data?.items ?? []).length === 0 ? (
@@ -951,30 +1003,30 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             {createdWebhookSecret ? (
               <p role="status" className="mb-3 break-all rounded-md border border-emerald-300 bg-emerald-50 p-2 font-mono text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                 Signing secret: {createdWebhookSecret}
-                <button type="button" onClick={() => setCreatedWebhookSecret(null)} className="ml-2 font-sans font-medium underline">Dismiss</button>
+                <Button type="button" onClick={() => setCreatedWebhookSecret(null)} className="ml-2 font-sans font-medium underline">Dismiss</Button>
               </p>
             ) : null}
             {(webhooksQuery.data?.items ?? []).map((s) => (
               <div key={s.id} className="flex items-center gap-2 text-sm">
                 <span className="flex-1 break-all font-medium">{s.url} <span className="text-xs text-stone-500">{(s.events as string[]).join(", ")}{s.enabled ? "" : " · disabled"}</span></span>
-                <button type="button" disabled={deleteWebhookMutation.isPending} onClick={() => deleteWebhookMutation.mutate(s.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                <Button type="button" disabled={deleteWebhookMutation.isPending} onClick={() => deleteWebhookMutation.mutate(s.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (webhookUrl.trim() && webhookEvents.length > 0) createWebhookMutation.mutate(); }} className="mt-2 flex flex-wrap items-end gap-2">
               <div className="flex-1">
-                <label htmlFor="webhook-url" className="mb-1 block text-sm font-medium">Endpoint URL</label>
-                <input id="webhook-url" required type="url" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://example.com/devpulse" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="webhook-url" className="mb-1 block text-sm font-medium">Endpoint URL</Label>
+                <Input id="webhook-url" required type="url" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://example.com/devpulse" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
-              <button type="submit" disabled={createWebhookMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create subscription</button>
+              <Button type="submit" disabled={createWebhookMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create subscription</Button>
             </form>
             <fieldset className="mt-2">
               <legend className="mb-1 text-sm font-medium">Events</legend>
               <div className="flex flex-wrap gap-2">
                 {["issue.created", "issue.updated", "comment.created"].map((ev) => (
-                  <label key={ev} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs">
-                    <input type="checkbox" checked={webhookEvents.includes(ev)} onChange={(e) => setWebhookEvents((prev) => e.target.checked ? [...prev, ev] : prev.filter((x) => x !== ev))} />
+                  <Label key={ev} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs">
+                    <Checkbox  checked={webhookEvents.includes(ev)} onCheckedChange={(checked) => setWebhookEvents((prev) => checked === true ? [...prev, ev] : prev.filter((x) => x !== ev))} />
                     {ev}
-                  </label>
+                  </Label>
                 ))}
               </div>
             </fieldset>
@@ -1005,21 +1057,21 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             {createdHookSecret ? (
               <p role="status" className="mb-3 break-all rounded-md border border-emerald-300 bg-emerald-50 p-2 font-mono text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                 Hook secret: {createdHookSecret}
-                <button type="button" onClick={() => setCreatedHookSecret(null)} className="ml-2 font-sans font-medium underline">Dismiss</button>
+                <Button type="button" onClick={() => setCreatedHookSecret(null)} className="ml-2 font-sans font-medium underline">Dismiss</Button>
               </p>
             ) : null}
             {(inboundHooksQuery.data?.items ?? []).map((h) => (
               <div key={h.id} className="flex items-center gap-2 text-sm">
                 <span className="flex-1 font-medium">{h.name} <span className="font-mono text-xs text-stone-500">{h.id}</span></span>
-                <button type="button" disabled={deleteHookMutation.isPending} onClick={() => deleteHookMutation.mutate(h.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                <Button type="button" disabled={deleteHookMutation.isPending} onClick={() => deleteHookMutation.mutate(h.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (hookName.trim()) createHookMutation.mutate(); }} className="mt-2 flex items-end gap-2">
               <div className="flex-1">
-                <label htmlFor="hook-name" className="mb-1 block text-sm font-medium">Hook name</label>
-                <input id="hook-name" required value={hookName} onChange={(e) => setHookName(e.target.value)} placeholder="sentry-relay" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="hook-name" className="mb-1 block text-sm font-medium">Hook name</Label>
+                <Input id="hook-name" required value={hookName} onChange={(e) => setHookName(e.target.value)} placeholder="sentry-relay" className="w-full rounded-md border border-stone-300 px-3 py-2" />
               </div>
-              <button type="submit" disabled={createHookMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create hook</button>
+              <Button type="submit" disabled={createHookMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create hook</Button>
             </form>
           </div>
 
@@ -1029,17 +1081,17 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
               Export every issue as CSV, or import issues from CSV / vendor JSON. Previews validate
               rows (assignees must be project members); commits create only the valid rows.
             </p>
-            <button
+            <Button
               type="button"
               onClick={() => void api.exportIssuesCsv(id).catch((err) => setError(errorMessage(err)))}
               className="mb-4 rounded-md border border-stone-300 px-3 py-2 text-sm font-medium dark:border-stone-700"
             >
               Export issues as CSV
-            </button>
+            </Button>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="import-csv" className="mb-1 block text-sm font-medium">CSV file content</label>
-                <textarea
+                <Label htmlFor="import-csv" className="mb-1 block text-sm font-medium">CSV file content</Label>
+                <Textarea
                   id="import-csv"
                   rows={5}
                   value={importCsv}
@@ -1047,7 +1099,7 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                   placeholder={"title,status,priority,assigneeEmail,labels\nMy task,open,high,mate@example.com,bug"}
                   className="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-xs"
                 />
-                <input
+                <Input
                   type="file"
                   accept=".csv,text/csv"
                   aria-label="Load CSV file"
@@ -1058,22 +1110,27 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                   }}
                 />
                 <div className="mt-2 flex gap-2">
-                  <button type="button" disabled={importBusy || !importCsv} onClick={() => void runImportPreview("csv")} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-stone-700">Preview CSV</button>
-                  <button type="button" disabled={importBusy || !importCsv} onClick={() => void runImportCommit("csv")} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-1.5 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Import CSV</button>
+                  <Button type="button" disabled={importBusy || !importCsv} onClick={() => void runImportPreview("csv")} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-stone-700">Preview CSV</Button>
+                  <Button type="button" disabled={importBusy || !importCsv} onClick={() => void runImportCommit("csv")} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-1.5 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Import CSV</Button>
                 </div>
               </div>
               <div>
-                <label htmlFor="import-format" className="mb-1 block text-sm font-medium">Vendor JSON format</label>
-                <select id="import-format" value={importFormat} onChange={(e) => setImportFormat(e.target.value)} className="mb-1 w-full rounded-md border border-stone-300 px-3 py-2">
-                  {["linear", "plane", "trello", "asana", "clickup"].map((f) => (
-                    <option key={f} value={f}>{f}</option>
+                <Label htmlFor="import-format" className="mb-1 block text-sm font-medium">Vendor JSON format</Label>
+                <Select value={importFormat} onValueChange={(v) => setImportFormat(v)}>
+                  <SelectTrigger id="import-format" className="mb-1 w-full rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}{["linear", "plane", "trello", "asana", "clickup"].map((f) => (
+                    <SelectItem key={f} value={f}>{f}</SelectItem>
                   ))}
-                </select>
-                <label htmlFor="import-json" className="sr-only">Vendor JSON payload</label>
-                <textarea id="import-json" rows={5} value={importJson} onChange={(e) => setImportJson(e.target.value)} placeholder='{"issues": …}' className="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-xs" />
+                  </SelectContent>
+                </Select>
+                <Label htmlFor="import-json" className="sr-only">Vendor JSON payload</Label>
+                <Textarea id="import-json" rows={5} value={importJson} onChange={(e) => setImportJson(e.target.value)} placeholder='{"issues": …}' className="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-xs" />
                 <div className="mt-2 flex gap-2">
-                  <button type="button" disabled={importBusy || !importJson} onClick={() => void runImportPreview("json")} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-stone-700">Preview JSON</button>
-                  <button type="button" disabled={importBusy || !importJson} onClick={() => void runImportCommit("json")} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-1.5 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Import JSON</button>
+                  <Button type="button" disabled={importBusy || !importJson} onClick={() => void runImportPreview("json")} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-stone-700">Preview JSON</Button>
+                  <Button type="button" disabled={importBusy || !importJson} onClick={() => void runImportCommit("json")} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-1.5 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Import JSON</Button>
                 </div>
               </div>
             </div>
@@ -1088,13 +1145,13 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             {(componentsQuery.data?.items ?? []).map((c) => (
               <div key={c.id} className="flex items-center gap-2 text-sm">
                 <span className="flex-1 font-medium">{c.name} <span className="text-xs text-stone-500">({c.issueCount ?? 0} issues)</span></span>
-                <button type="button" disabled={deleteComponentMutation.isPending} onClick={() => deleteComponentMutation.mutate(c.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                <Button type="button" disabled={deleteComponentMutation.isPending} onClick={() => deleteComponentMutation.mutate(c.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (componentName.trim()) createComponentMutation.mutate(); }} className="mt-2 flex gap-1.5">
-              <label htmlFor="component-name" className="sr-only">Component name</label>
-              <input id="component-name" required value={componentName} onChange={(e) => setComponentName(e.target.value)} placeholder="API" className="flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm" />
-              <button type="submit" disabled={createComponentMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Add component</button>
+              <Label htmlFor="component-name" className="sr-only">Component name</Label>
+              <Input id="component-name" required value={componentName} onChange={(e) => setComponentName(e.target.value)} placeholder="API" className="flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm" />
+              <Button type="submit" disabled={createComponentMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Add component</Button>
             </form>
             <div className="mt-4 space-y-1.5">
               {(versionsQuery.data?.items ?? []).map((v) => (
@@ -1102,21 +1159,21 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                   <span className="flex-1 font-medium">
                     {v.name}
                     <span className="text-xs text-stone-500">
-                      {v.releasedAt ? ` · released ${new Date(v.releasedAt).toLocaleDateString()}` : ""}
+                      {v.releasedAt ? ` · released ${formatDate(v.releasedAt)}` : ""}
                       {v.progress ? ` · ${v.progress.byStatus.done}/${v.progress.total} done` : ""}
                     </span>
                   </span>
                   {!v.releasedAt ? (
-                    <button type="button" disabled={releaseVersionMutation.isPending} onClick={() => releaseVersionMutation.mutate(v.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Release</button>
+                    <Button size="sm" type="button" disabled={releaseVersionMutation.isPending} onClick={() => releaseVersionMutation.mutate(v.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Release</Button>
                   ) : null}
-                  <button type="button" disabled={deleteVersionMutation.isPending} onClick={() => deleteVersionMutation.mutate(v.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                  <Button type="button" disabled={deleteVersionMutation.isPending} onClick={() => deleteVersionMutation.mutate(v.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
                 </div>
               ))}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); if (versionName.trim()) createVersionMutation.mutate(); }} className="mt-2 flex gap-1.5">
-              <label htmlFor="version-name" className="sr-only">Version name</label>
-              <input id="version-name" required value={versionName} onChange={(e) => setVersionName(e.target.value)} placeholder="1.0" className="flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm" />
-              <button type="submit" disabled={createVersionMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Add version</button>
+              <Label htmlFor="version-name" className="sr-only">Version name</Label>
+              <Input id="version-name" required value={versionName} onChange={(e) => setVersionName(e.target.value)} placeholder="1.0" className="flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm" />
+              <Button type="submit" disabled={createVersionMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Add version</Button>
             </form>
           </div>
 
@@ -1138,19 +1195,19 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                       {t.name}
                       <span className="text-xs text-stone-500"> · SLA {t.slaMinutes ?? "—"} min{t.enabled ? "" : " · disabled"}</span>
                     </span>
-                    <button type="button" disabled={deleteRequestTypeMutation.isPending} onClick={() => deleteRequestTypeMutation.mutate(t.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</button>
+                    <Button type="button" disabled={deleteRequestTypeMutation.isPending} onClick={() => deleteRequestTypeMutation.mutate(t.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Delete</Button>
                   </div>
                 ))}
                 <form onSubmit={(e) => { e.preventDefault(); if (rtName.trim()) createRequestTypeMutation.mutate(); }} className="mt-2 flex flex-wrap items-end gap-2">
                   <div className="flex-1">
-                    <label htmlFor="rt-name" className="mb-1 block text-sm font-medium">Request type</label>
-                    <input id="rt-name" required value={rtName} onChange={(e) => setRtName(e.target.value)} placeholder="Bug report" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                    <Label htmlFor="rt-name" className="mb-1 block text-sm font-medium">Request type</Label>
+                    <Input id="rt-name" required value={rtName} onChange={(e) => setRtName(e.target.value)} placeholder="Bug report" className="w-full rounded-md border border-stone-300 px-3 py-2" />
                   </div>
                   <div>
-                    <label htmlFor="rt-sla" className="mb-1 block text-sm font-medium">SLA minutes</label>
-                    <input id="rt-sla" type="number" min={1} value={rtSla} onChange={(e) => setRtSla(e.target.value)} className="w-28 rounded-md border border-stone-300 px-3 py-2" />
+                    <Label htmlFor="rt-sla" className="mb-1 block text-sm font-medium">SLA minutes</Label>
+                    <Input id="rt-sla" type="number" min={1} value={rtSla} onChange={(e) => setRtSla(e.target.value)} className="w-28 rounded-md border border-stone-300 px-3 py-2" />
                   </div>
-                  <button type="submit" disabled={createRequestTypeMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Add type</button>
+                  <Button type="submit" disabled={createRequestTypeMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Add type</Button>
                 </form>
               </>
             ) : deskQuery.isLoading ? (
@@ -1158,14 +1215,14 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); if (deskName.trim()) createDeskMutation.mutate(); }} className="flex flex-wrap items-end gap-2">
                 <div className="flex-1">
-                  <label htmlFor="desk-name" className="mb-1 block text-sm font-medium">Desk name</label>
-                  <input id="desk-name" required value={deskName} onChange={(e) => setDeskName(e.target.value)} placeholder="Support" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="desk-name" className="mb-1 block text-sm font-medium">Desk name</Label>
+                  <Input id="desk-name" required value={deskName} onChange={(e) => setDeskName(e.target.value)} placeholder="Support" className="w-full rounded-md border border-stone-300 px-3 py-2" />
                 </div>
                 <div>
-                  <label htmlFor="desk-slug" className="mb-1 block text-sm font-medium">Slug (optional)</label>
-                  <input id="desk-slug" value={deskSlug} onChange={(e) => setDeskSlug(e.target.value)} placeholder="support" className="w-36 rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="desk-slug" className="mb-1 block text-sm font-medium">Slug (optional)</Label>
+                  <Input id="desk-slug" value={deskSlug} onChange={(e) => setDeskSlug(e.target.value)} placeholder="support" className="w-36 rounded-md border border-stone-300 px-3 py-2" />
                 </div>
-                <button type="submit" disabled={createDeskMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create desk</button>
+                <Button type="submit" disabled={createDeskMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Create desk</Button>
               </form>
             )}
           </div>
@@ -1192,48 +1249,48 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             >
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-40 flex-1">
-                  <label htmlFor="plugin-name" className="mb-1 block text-sm font-medium">Name</label>
-                  <input id="plugin-name" required value={pluginName} onChange={(e) => setPluginName(e.target.value)} placeholder="Syncer" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="plugin-name" className="mb-1 block text-sm font-medium">Name</Label>
+                  <Input id="plugin-name" required value={pluginName} onChange={(e) => setPluginName(e.target.value)} placeholder="Syncer" className="w-full rounded-md border border-stone-300 px-3 py-2" />
                 </div>
                 <div>
-                  <label htmlFor="plugin-version" className="mb-1 block text-sm font-medium">Version</label>
-                  <input id="plugin-version" required value={pluginVersion} onChange={(e) => setPluginVersion(e.target.value)} className="w-28 rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="plugin-version" className="mb-1 block text-sm font-medium">Version</Label>
+                  <Input id="plugin-version" required value={pluginVersion} onChange={(e) => setPluginVersion(e.target.value)} className="w-28 rounded-md border border-stone-300 px-3 py-2" />
                 </div>
                 <div className="min-w-52 flex-1">
-                  <label htmlFor="plugin-url" className="mb-1 block text-sm font-medium">Webhook URL (optional)</label>
-                  <input id="plugin-url" type="url" value={pluginUrl} onChange={(e) => setPluginUrl(e.target.value)} placeholder="https://…" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="plugin-url" className="mb-1 block text-sm font-medium">Webhook URL (optional)</Label>
+                  <Input id="plugin-url" type="url" value={pluginUrl} onChange={(e) => setPluginUrl(e.target.value)} placeholder="https://…" className="w-full rounded-md border border-stone-300 px-3 py-2" />
                 </div>
               </div>
               <div className="flex flex-wrap gap-4 text-sm">
                 <fieldset>
                   <legend className="font-medium">Events</legend>
                   {["issue.created", "issue.updated", "comment.created", "sla.breached"].map((ev) => (
-                    <label key={ev} className="mr-3 flex items-center gap-1">
-                      <input type="checkbox" checked={pluginEvents.includes(ev)} onChange={(e) => setPluginEvents((prev) => e.target.checked ? [...prev, ev] : prev.filter((x) => x !== ev))} />
+                    <Label key={ev} className="mr-3 flex items-center gap-1">
+                      <Checkbox  checked={pluginEvents.includes(ev)} onCheckedChange={(checked) => setPluginEvents((prev) => checked === true ? [...prev, ev] : prev.filter((x) => x !== ev))} />
                       {ev}
-                    </label>
+                    </Label>
                   ))}
                 </fieldset>
                 <fieldset>
                   <legend className="font-medium">Permissions</legend>
                   {["issues:read", "issues:write", "comments:write", "projects:read"].map((perm) => (
-                    <label key={perm} className="mr-3 flex items-center gap-1">
-                      <input type="checkbox" checked={pluginPerms.includes(perm)} onChange={(e) => setPluginPerms((prev) => e.target.checked ? [...prev, perm] : prev.filter((x) => x !== perm))} />
+                    <Label key={perm} className="mr-3 flex items-center gap-1">
+                      <Checkbox  checked={pluginPerms.includes(perm)} onCheckedChange={(checked) => setPluginPerms((prev) => checked === true ? [...prev, perm] : prev.filter((x) => x !== perm))} />
                       {perm}
-                    </label>
+                    </Label>
                   ))}
                 </fieldset>
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="flex-1">
-                  <label htmlFor="plugin-panel-title" className="mb-1 block text-sm font-medium">Panel title (optional)</label>
-                  <input id="plugin-panel-title" value={pluginPanelTitle} onChange={(e) => setPluginPanelTitle(e.target.value)} placeholder="External context" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="plugin-panel-title" className="mb-1 block text-sm font-medium">Panel title (optional)</Label>
+                  <Input id="plugin-panel-title" value={pluginPanelTitle} onChange={(e) => setPluginPanelTitle(e.target.value)} placeholder="External context" className="w-full rounded-md border border-stone-300 px-3 py-2" />
                 </div>
                 <div className="flex-1">
-                  <label htmlFor="plugin-panel-url" className="mb-1 block text-sm font-medium">Panel URL (optional)</label>
-                  <input id="plugin-panel-url" type="url" value={pluginPanelUrl} onChange={(e) => setPluginPanelUrl(e.target.value)} placeholder="https://…/panel" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                  <Label htmlFor="plugin-panel-url" className="mb-1 block text-sm font-medium">Panel URL (optional)</Label>
+                  <Input id="plugin-panel-url" type="url" value={pluginPanelUrl} onChange={(e) => setPluginPanelUrl(e.target.value)} placeholder="https://…/panel" className="w-full rounded-md border border-stone-300 px-3 py-2" />
                 </div>
-                <button type="submit" disabled={createPluginMutation.isPending || pluginPerms.length === 0} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Install plugin</button>
+                <Button type="submit" disabled={createPluginMutation.isPending || pluginPerms.length === 0} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Install plugin</Button>
               </div>
             </form>
 
@@ -1252,10 +1309,10 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                       <span className="text-stone-500">perms: {p.permissions.join(", ") || "none"} · tokens: {p.tokenCount}</span>
                       {!p.enabled ? <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[11px] dark:bg-stone-800">disabled</span> : null}
                       <span className="ml-auto flex gap-2">
-                        <button type="button" disabled={patchPluginMutation.isPending} onClick={() => patchPluginMutation.mutate({ pluginId: p.id, enabled: !p.enabled })} className="text-sm font-medium hover:underline disabled:opacity-50">{p.enabled ? "Disable" : "Enable"}</button>
-                        <button type="button" disabled={rotateSecretMutation.isPending} onClick={() => rotateSecretMutation.mutate(p.id)} className="text-sm font-medium hover:underline disabled:opacity-50">Rotate secret</button>
-                        <button type="button" disabled={deletePluginMutation.isPending} onClick={() => deletePluginMutation.mutate(p.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Uninstall</button>
-                        <button type="button" onClick={() => setExpandedPluginId((cur) => (cur === p.id ? null : p.id))} className="text-sm font-medium hover:underline">{expandedPluginId === p.id ? "Hide tokens" : "Tokens"}</button>
+                        <Button type="button" disabled={patchPluginMutation.isPending} onClick={() => patchPluginMutation.mutate({ pluginId: p.id, enabled: !p.enabled })} className="text-sm font-medium hover:underline disabled:opacity-50">{p.enabled ? "Disable" : "Enable"}</Button>
+                        <Button type="button" disabled={rotateSecretMutation.isPending} onClick={() => rotateSecretMutation.mutate(p.id)} className="text-sm font-medium hover:underline disabled:opacity-50">Rotate secret</Button>
+                        <Button type="button" disabled={deletePluginMutation.isPending} onClick={() => deletePluginMutation.mutate(p.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Uninstall</Button>
+                        <Button type="button" onClick={() => setExpandedPluginId((cur) => (cur === p.id ? null : p.id))} className="text-sm font-medium hover:underline">{expandedPluginId === p.id ? "Hide tokens" : "Tokens"}</Button>
                       </span>
                     </div>
                     {expandedPluginId === p.id ? (
@@ -1265,25 +1322,25 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
                           className="mb-2 flex flex-wrap items-end gap-2"
                         >
                           <div className="flex-1">
-                            <label htmlFor={`token-name-${p.id}`} className="mb-1 block text-sm font-medium">Token name</label>
-                            <input id={`token-name-${p.id}`} required value={tokenName} onChange={(e) => setTokenName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+                            <Label htmlFor={`token-name-${p.id}`} className="mb-1 block text-sm font-medium">Token name</Label>
+                            <Input id={`token-name-${p.id}`} required value={tokenName} onChange={(e) => setTokenName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
                           </div>
                           <fieldset>
                             <legend className="text-sm font-medium">Scopes (≤ manifest)</legend>
                             {p.permissions.map((perm) => (
-                              <label key={perm} className="mr-2 flex items-center gap-1 text-sm">
-                                <input type="checkbox" checked={tokenScopes.includes(perm)} onChange={(e) => setTokenScopes((prev) => e.target.checked ? [...prev, perm] : prev.filter((x) => x !== perm))} />
+                              <Label key={perm} className="mr-2 flex items-center gap-1 text-sm">
+                                <Checkbox  checked={tokenScopes.includes(perm)} onCheckedChange={(checked) => setTokenScopes((prev) => checked === true ? [...prev, perm] : prev.filter((x) => x !== perm))} />
                                 {perm}
-                              </label>
+                              </Label>
                             ))}
                           </fieldset>
-                          <button type="submit" disabled={createPluginTokenMutation.isPending || tokenScopes.length === 0} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Issue token</button>
+                          <Button type="submit" disabled={createPluginTokenMutation.isPending || tokenScopes.length === 0} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">Issue token</Button>
                         </form>
                         {(pluginTokensQuery.data?.items ?? []).map((t) => (
                           <div key={t.id} className="flex items-center gap-2 py-0.5 text-sm">
                             <span className="flex-1">{t.name} <span className="text-stone-500">· {t.scopes.join(", ")}{t.revokedAt ? " · revoked" : ""}{t.expiresAt ? ` · expires ${t.expiresAt}` : ""}</span></span>
                             {!t.revokedAt ? (
-                              <button type="button" disabled={revokePluginTokenMutation.isPending} onClick={() => revokePluginTokenMutation.mutate({ pluginId: p.id, tokenId: t.id })} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Revoke</button>
+                              <Button type="button" disabled={revokePluginTokenMutation.isPending} onClick={() => revokePluginTokenMutation.mutate({ pluginId: p.id, tokenId: t.id })} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">Revoke</Button>
                             ) : null}
                           </div>
                         ))}
@@ -1298,23 +1355,23 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
           {isOwner ? (
           <div className="border-t border-stone-200 dark:border-stone-800 pt-6">
             <h2 className="mb-2 font-semibold text-red-800 dark:text-red-200">Danger zone</h2>
-            <button
+            <Button
               type="button"
               disabled={archiveMutation.isPending}
               onClick={() => archiveMutation.mutate(!(projectQuery.data?.archivedAt))}
               className="mb-2 block rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800"
             >
               {projectQuery.data?.archivedAt ? "Unarchive project" : "Archive project"}
-            </button>
+            </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <button
+                <Button
                   type="button"
                   disabled={deleteMutation.isPending}
                   className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:bg-red-950 disabled:opacity-50"
                 >
                   Delete project
-                </button>
+                </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>

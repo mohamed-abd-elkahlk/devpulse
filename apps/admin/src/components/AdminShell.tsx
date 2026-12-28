@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { adminApi } from "../lib/admin-api.js";
 import { LoadingState } from "./states.js";
+import { Button } from "./ui/button.js";
+import { TooltipProvider } from "./ui/tooltip.js";
 
 const NAV_LINKS = [
   { href: "/", label: "Overview" },
@@ -26,14 +28,14 @@ function ThemeToggle() {
     localStorage.setItem("dp-theme", next ? "dark" : "light");
   };
   return (
-    <button
+    <Button size="sm"
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       className="rounded-md border border-stone-300 px-2.5 py-1 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
     >
       {dark ? "Light" : "Dark"}
-    </button>
+    </Button>
   );
 }
 
@@ -97,6 +99,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
+   <TooltipProvider delayDuration={300}>
     <div className="flex min-h-screen">
       <Sidebar user={session.data.user} role={session.data.role} />
       <div className="min-w-0 flex-1">
@@ -116,18 +119,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <span className="hidden text-stone-500 sm:inline">
                 {session.data.user} · {session.data.role}
               </span>
-              <button
+              <Button size="sm"
                 type="button"
                 onClick={() => logout.mutate()}
                 className="rounded-md border border-stone-300 px-3 py-1 font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
               >
                 Log out
-              </button>
+              </Button>
             </div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
       </div>
     </div>
+   </TooltipProvider>
   );
 }

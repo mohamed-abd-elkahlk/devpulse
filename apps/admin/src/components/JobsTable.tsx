@@ -1,6 +1,9 @@
 import { Fragment } from "react";
 import type { JobView } from "../lib/admin-api.js";
 import { EmptyState, ErrorState, SkeletonRows } from "./states.js";
+import { formatDateTime } from "../lib/format.js";
+import { Button } from "./ui/button.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.js";
 
 const STATUS_CLASSES: Record<string, string> = {
   queued: "bg-sky-100 text-sky-800",
@@ -61,30 +64,41 @@ export function JobsTableView({
                   {job.attempts}/{job.max_attempts}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2 text-stone-500">
-                  {new Date(job.created_at).toLocaleString()}
+                  {formatDateTime(job.created_at)}
                 </td>
-                <td className="max-w-56 truncate px-4 py-2 text-red-700" title={job.last_error ?? ""}>
-                  {job.last_error ?? "—"}
+                <td className="max-w-56 truncate px-4 py-2 text-red-700">
+                  {job.last_error ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span>{job.last_error}</span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-md whitespace-pre-wrap break-words">
+                        {job.last_error}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="px-4 py-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => onTogglePayload(job.id)}
                     className="font-medium text-stone-600 underline"
                   >
                     {expandedIds.has(job.id) ? "Hide" : "View"}
-                  </button>
+                  </Button>
                 </td>
                 <td className="px-4 py-2">
                   {job.status === "dead" ? (
-                    <button
+                    <Button size="sm"
                       type="button"
                       disabled={retryingId === job.id}
                       onClick={() => onRetry(job.id)}
                       className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-1 text-xs font-medium text-white dark:text-stone-900 disabled:opacity-50"
                     >
                       {retryingId === job.id ? "Retrying…" : "Retry"}
-                    </button>
+                    </Button>
                   ) : null}
                 </td>
               </tr>

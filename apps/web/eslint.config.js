@@ -20,5 +20,15 @@ export default [
       "react-hooks/exhaustive-deps": "warn",
     },
   },
+  {
+    // Type-aware parser pinned to THIS package's tsconfig (root/editor-level
+    // ESLint runs otherwise guess between the workspace tsconfig.json files).
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
   { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
 ];

@@ -10,6 +10,8 @@ import { Button } from "../../../components/ui/button.js";
 import { Input } from "../../../components/ui/input.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/ui/table.js";
 import { api, type PlanCapacity, type PlanItemRow } from "../../../lib/api.js";
+import { Label } from "../../../components/ui/label.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select.js";
 
 const selectClass =
   "flex h-9 rounded-md border border-stone-300 bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-700 dark:bg-stone-900";
@@ -207,22 +209,27 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
         <h2 className="mb-2 font-semibold">Timeline items</h2>
         <form onSubmit={submitAdd} className="mb-3 flex flex-wrap items-end gap-2">
           <div>
-            <label htmlFor="item-issue" className="mb-1 block text-sm font-medium">Issue (any linked project)</label>
-            <select id="item-issue" required value={addIssueId} onChange={(e) => setAddIssueId(e.target.value)} className={selectClass}>
-              <option value="">Select…</option>
+            <Label htmlFor="item-issue" className="mb-1 block text-sm font-medium">Issue (any linked project)</Label>
+            <Select value={addIssueId || "__none__"} onValueChange={(v) => setAddIssueId((v === "__none__" ? "" : v))}>
+              <SelectTrigger id="item-issue" className={selectClass}>
+                <SelectValue placeholder="Select…" />
+              </SelectTrigger>
+              <SelectContent>
+                {/* items */}<SelectItem value="__none__">Select…</SelectItem>
               {projectIssuesQueries.map((i) => (
-                <option key={i.id} value={i.id}>
+                <SelectItem key={i.id} value={i.id}>
                   {i.key ?? `#${i.number}`} {i.title}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <label htmlFor="item-start" className="mb-1 block text-sm font-medium">Planned start</label>
+            <Label htmlFor="item-start" className="mb-1 block text-sm font-medium">Planned start</Label>
             <Input id="item-start" type="date" required value={addStart} onChange={(e) => setAddStart(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="item-end" className="mb-1 block text-sm font-medium">Planned end</label>
+            <Label htmlFor="item-end" className="mb-1 block text-sm font-medium">Planned end</Label>
             <Input id="item-end" type="date" required value={addEnd} onChange={(e) => setAddEnd(e.target.value)} />
           </div>
           <Button type="submit" size="sm" disabled={busy || !addIssueId}>Add item</Button>
@@ -265,7 +272,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
         </h2>
         <div className="mb-2 flex flex-wrap items-end gap-2">
           <div>
-            <label htmlFor="cap-input" className="mb-1 block text-sm font-medium">Points / week (optional)</label>
+            <Label htmlFor="cap-input" className="mb-1 block text-sm font-medium">Points / week (optional)</Label>
             <Input id="cap-input" type="number" min={1} value={capInput} onChange={(e) => setCapInput(e.target.value)} placeholder="10" className="w-36" />
           </div>
           <Button type="button" size="sm" disabled={busy} onClick={() => loadCapacity.mutate()}>
@@ -281,11 +288,11 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
         </h2>
         <form onSubmit={submitScenario} className="mb-3 flex flex-wrap items-end gap-2">
           <div className="min-w-48 flex-1">
-            <label htmlFor="sc-name" className="mb-1 block text-sm font-medium">Scenario name</label>
+            <Label htmlFor="sc-name" className="mb-1 block text-sm font-medium">Scenario name</Label>
             <Input id="sc-name" required value={scenarioName} onChange={(e) => setScenarioName(e.target.value)} placeholder="Lean Q1" />
           </div>
           <div>
-            <label htmlFor="sc-cap" className="mb-1 block text-sm font-medium">Capacity / week (optional)</label>
+            <Label htmlFor="sc-cap" className="mb-1 block text-sm font-medium">Capacity / week (optional)</Label>
             <Input id="sc-cap" type="number" min={1} value={scenarioCapacity} onChange={(e) => setScenarioCapacity(e.target.value)} className="w-36" />
           </div>
           <Button type="submit" size="sm" disabled={busy || !scenarioName.trim()}>Create scenario (copies items)</Button>

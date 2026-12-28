@@ -1,6 +1,11 @@
 "use client";
 
 import type { CustomFieldItem } from "../lib/api.js";
+import { formatDate } from "../lib/format.js";
+import { Checkbox } from "./ui/checkbox.js";
+import { Input } from "./ui/input.js";
+import { Label } from "./ui/label.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.js";
 
 export type CustomValue = string | number | boolean | string[] | null;
 
@@ -10,7 +15,7 @@ export function formatCustomValue(field: CustomFieldItem, value: unknown, userLa
   if (Array.isArray(value)) return value.map((v) => String(v)).join(", ");
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (field.type === "user" && typeof value === "string") return userLabel?.(value) ?? value.slice(0, 8);
-  if (field.type === "date" && typeof value === "string") return new Date(value).toLocaleDateString();
+  if (field.type === "date" && typeof value === "string") return formatDate(value);
   return String(value);
 }
 
@@ -46,8 +51,8 @@ export function CustomFieldInput({
     case "number":
       return (
         <div>
-          <label htmlFor={id}>{label}</label>
-          <input
+          <Label htmlFor={id}>{label}</Label>
+          <Input
             id={id}
             type="number"
             disabled={disabled}
@@ -60,8 +65,8 @@ export function CustomFieldInput({
     case "date":
       return (
         <div>
-          <label htmlFor={id}>{label}</label>
-          <input
+          <Label htmlFor={id}>{label}</Label>
+          <Input
             id={id}
             type="date"
             disabled={disabled}
@@ -74,35 +79,34 @@ export function CustomFieldInput({
     case "checkbox":
       return (
         <div className="flex items-center gap-2">
-          <input
+          <Checkbox
             id={id}
-            type="checkbox"
+            
             disabled={disabled}
             checked={value === true}
-            onChange={(e) => onChange(e.target.checked)}
+            onCheckedChange={(checked) => onChange(checked === true)}
           />
-          <label htmlFor={id} className="text-sm font-medium">
+          <Label htmlFor={id} className="text-sm font-medium">
             {field.name}
             {field.required ? <span className="text-red-600"> *</span> : null}
-          </label>
+          </Label>
         </div>
       );
     case "select":
       return (
         <div>
-          <label htmlFor={id}>{label}</label>
-          <select
-            id={id}
-            disabled={disabled}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
-            className={inputClass}
-          >
-            <option value="">—</option>
+          <Label htmlFor={id}>{label}</Label>
+          <Select value={(typeof value === "string" ? value : "") || "__none__"} onValueChange={(v) => onChange((v === "__none__" ? "" : v) === "" ? null : (v === "__none__" ? "" : v))} disabled={disabled}>
+            <SelectTrigger id={id} className={inputClass}>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">—</SelectItem>
             {field.options.map((opt) => (
-              <option key={opt} value={opt}>{opt}</option>
+              <SelectItem key={opt} value={opt}>{opt}</SelectItem>
             ))}
-          </select>
+            </SelectContent>
+          </Select>
         </div>
       );
     case "multi_select": {
@@ -115,20 +119,20 @@ export function CustomFieldInput({
           </legend>
           <div className="flex flex-wrap gap-2">
             {field.options.map((opt) => (
-              <label key={opt} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs">
-                <input
-                  type="checkbox"
+              <Label key={opt} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs">
+                <Checkbox
+                  
                   checked={selected.includes(opt)}
-                  onChange={(e) =>
+                  onCheckedChange={(checked) =>
                     onChange(
-                      e.target.checked
+                      checked === true
                         ? [...selected, opt]
                         : selected.filter((v) => v !== opt),
                     )
                   }
                 />
                 {opt}
-              </label>
+              </Label>
             ))}
           </div>
         </fieldset>
@@ -137,26 +141,25 @@ export function CustomFieldInput({
     case "user":
       return (
         <div>
-          <label htmlFor={id}>{label}</label>
-          <select
-            id={id}
-            disabled={disabled}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
-            className={inputClass}
-          >
-            <option value="">—</option>
+          <Label htmlFor={id}>{label}</Label>
+          <Select value={(typeof value === "string" ? value : "") || "__none__"} onValueChange={(v) => onChange((v === "__none__" ? "" : v) === "" ? null : (v === "__none__" ? "" : v))} disabled={disabled}>
+            <SelectTrigger id={id} className={inputClass}>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">—</SelectItem>
             {(memberOptions ?? []).map((m) => (
-              <option key={m.userId} value={m.userId}>{m.label}</option>
+              <SelectItem key={m.userId} value={m.userId}>{m.label}</SelectItem>
             ))}
-          </select>
+            </SelectContent>
+          </Select>
         </div>
       );
     case "url":
       return (
         <div>
-          <label htmlFor={id}>{label}</label>
-          <input
+          <Label htmlFor={id}>{label}</Label>
+          <Input
             id={id}
             type="url"
             disabled={disabled}
@@ -169,8 +172,8 @@ export function CustomFieldInput({
     default:
       return (
         <div>
-          <label htmlFor={id}>{label}</label>
-          <input
+          <Label htmlFor={id}>{label}</Label>
+          <Input
             id={id}
             disabled={disabled}
             value={typeof value === "string" ? value : ""}

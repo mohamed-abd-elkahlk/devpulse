@@ -277,7 +277,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       if (project?.archivedAt) throw forbidden("Project is archived");
     });
 
-    void app.register(cors, { origin: config.webOrigin, credentials: true });
+    // Explicit methods: @fastify/cors defaults to GET,HEAD,POST, which makes
+    // browsers block every PATCH/PUT/DELETE at preflight ("Failed to fetch").
+    void app.register(cors, {
+      origin: config.webOrigin,
+      credentials: true,
+      methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    });
     void app.register(cookie);
     void app.register(multipart, {
       limits: { fileSize: config.maxAttachmentBytes, files: 1 },

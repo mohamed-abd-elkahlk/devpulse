@@ -11,6 +11,9 @@ const EVENT_STATUS_CLASSES: Record<string, string> = {
   received: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
 };
 import { adminApi } from "../../lib/admin-api.js";
+import { formatDateTime } from "../../lib/format.js";
+import { Button } from "../../components/ui/button.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/tooltip.js";
 
 export default function EventsPage() {
   const queryClient = useQueryClient();
@@ -60,7 +63,7 @@ export default function EventsPage() {
               {events.map((event) => (
                 <tr key={event.id} className="border-b border-stone-100">
                   <td className="whitespace-nowrap px-4 py-2 text-stone-500">
-                    {new Date(event.receivedAt).toLocaleString()}
+                    {formatDateTime(event.receivedAt)}
                   </td>
                   <td className="px-4 py-2 font-medium">{event.eventType}</td>
                   <td className="px-4 py-2">
@@ -70,19 +73,30 @@ export default function EventsPage() {
                       {event.status}
                     </span>
                   </td>
-                  <td className="max-w-64 truncate px-4 py-2 text-stone-600" title={event.error ?? event.reason ?? ""}>
-                    {event.reason ?? event.error ?? "—"}
+                  <td className="max-w-64 truncate px-4 py-2 text-stone-600">
+                    {event.reason ?? event.error ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span>{event.reason ?? event.error}</span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-md whitespace-pre-wrap break-words">
+                          {event.error ?? event.reason}
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="px-4 py-2">
                     {event.status !== "processed" ? (
-                      <button
+                      <Button size="sm"
                         type="button"
                         disabled={reprocessMutation.isPending}
                         onClick={() => reprocessMutation.mutate(event.id)}
                         className="rounded-md bg-stone-900 dark:bg-stone-100 px-3 py-1 text-xs font-medium text-white dark:text-stone-900 disabled:opacity-50"
                       >
                         Reprocess
-                      </button>
+                      </Button>
                     ) : null}
                   </td>
                 </tr>
@@ -93,13 +107,13 @@ export default function EventsPage() {
       )}
 
       {eventsQuery.data?.nextCursor ? (
-        <button
+        <Button
           type="button"
           onClick={() => setCursor(eventsQuery.data?.nextCursor ?? undefined)}
           className="mt-4 rounded-md border border-stone-300 bg-white dark:bg-stone-900 px-4 py-2 text-sm font-medium hover:bg-stone-50"
         >
           Next page
-        </button>
+        </Button>
       ) : null}
     </AdminShell>
   );

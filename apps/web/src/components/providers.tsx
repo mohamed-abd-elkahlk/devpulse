@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import {
   Command,
   CommandDialog,
@@ -12,10 +13,19 @@ import {
   CommandItem,
   CommandList,
 } from "../components/ui/command.js";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu.js";
+import { TooltipProvider } from "../components/ui/tooltip.js";
 import { api } from "../lib/api.js";
 import { AuthProvider, useAuth } from "../lib/auth.js";
 import { LocaleProvider, useI18n, type Locale } from "../lib/i18n.js";
 import { queryKeys } from "../lib/query-keys.js";
+import { Button } from "./ui/button.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.js";
 
 function ThemeToggle() {
   const { t } = useI18n();
@@ -35,29 +45,29 @@ function ThemeToggle() {
     localStorage.setItem("dp-theme", next ? "dark" : "light");
   };
   return (
-    <button
+    <Button size="sm"
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       className="rounded-md border border-stone-300 px-2.5 py-1 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
     >
       {dark ? t("light") : t("dark")}
-    </button>
+    </Button>
   );
 }
 
 function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n();
   return (
-    <select
-      aria-label={t("language")}
-      value={locale}
-      onChange={(e) => setLocale(e.target.value as Locale)}
-      className="rounded-md border border-stone-300 px-2 py-1 text-sm dark:border-stone-700 dark:bg-stone-900"
-    >
-      <option value="en">English</option>
-      <option value="ar">العربية</option>
-    </select>
+    <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
+      <SelectTrigger className="rounded-md border border-stone-300 px-2 py-1 text-sm dark:border-stone-700 dark:bg-stone-900" aria-label={t("language")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {/* items */}<SelectItem value="en">English</SelectItem>
+      <SelectItem value="ar">العربية</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -183,29 +193,38 @@ function Header() {
               ) : null}
             </Link>
           ) : null}
-          <button
+          <Button size="sm"
             type="button"
             onClick={() => setPaletteOpen(true)}
             className="rounded-md border border-stone-300 px-2.5 py-1 font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
           >
             ⌘K
-          </button>
+          </Button>
           <LanguageSwitcher />
           <ThemeToggle />
           {user ? (
-            <>
-              <span className="hidden text-stone-500 sm:inline">{user.email}</span>
-              <button
-                type="button"
-                className="rounded-md border border-stone-300 px-3 py-1 font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
-                onClick={async () => {
-                  await logout();
-                  router.push("/login");
-                }}
-              >
-                {t("logout")}
-              </button>
-            </>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  type="button"
+                  className="rounded-md border border-stone-300 px-3 py-1 font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+                >
+                  <span className="hidden max-w-48 truncate sm:inline">{user.email}</span>
+                  <ChevronDown aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={async () => {
+                    await logout();
+                    router.push("/login");
+                  }}
+                >
+                  {t("logout")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <>
               <Link href="/login" className="font-medium hover:underline">
@@ -249,13 +268,15 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
       <AuthProvider>
-        <div className="flex min-h-screen">
-          <Sidebar />
-          <div className="min-w-0 flex-1">
-            <Header />
-            <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+        <TooltipProvider delayDuration={300}>
+          <div className="flex min-h-screen">
+            <Sidebar />
+            <div className="min-w-0 flex-1">
+              <Header />
+              <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+            </div>
           </div>
-        </div>
+        </TooltipProvider>
       </AuthProvider>
       </LocaleProvider>
     </QueryClientProvider>

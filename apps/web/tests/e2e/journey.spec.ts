@@ -41,11 +41,24 @@ test("register → project → member → issue → comment journey across three
     // Owner files an issue assigned to the member.
     await owner.goto(projectUrl);
     await owner.getByLabel("Title").fill("Journey issue");
-    await owner.getByLabel("Assignee", { exact: true }).selectOption({
-      label: "Journey Member (journey-member@example.com)",
-    });
+    await owner.getByRole("combobox", { name: "Assignee", exact: true }).click();
+    await owner.getByRole("option", { name: /Journey Member/ }).click();
     await owner.getByRole("button", { name: "Create issue" }).click();
     await expect(owner.getByText("Journey issue")).toBeVisible();
+
+    // Owner drags the card to In progress on the board (dnd-kit pointer drag).
+    await owner.getByRole("tab", { name: "board" }).click();
+    const card = owner.locator("[data-testid='issue-board'] li", { hasText: "Journey issue" }).first();
+    await expect(card).toBeVisible();
+    const inProgress = owner.getByRole("region", { name: "In progress" });
+    await inProgress.scrollIntoViewIfNeeded();
+    await card.hover();
+    const box = await inProgress.boundingBox();
+    if (!box) throw new Error("In progress column not visible");
+    await owner.mouse.down();
+    await owner.mouse.move(box.x + box.width / 2, box.y + 24, { steps: 16 });
+    await owner.mouse.up();
+    await expect(owner.getByText(/In progress \(1\)/)).toBeVisible();
 
     // Member opens it from their own session and comments.
     await member.goto(projectUrl);

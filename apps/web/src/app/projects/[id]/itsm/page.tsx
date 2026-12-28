@@ -10,6 +10,10 @@ import { Button } from "../../../../components/ui/button.js";
 import { Input } from "../../../../components/ui/input.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../../components/ui/table.js";
 import { api } from "../../../../lib/api.js";
+import { formatDateTime } from "../../../../lib/format.js";
+import { Checkbox } from "../../../../components/ui/checkbox.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
 
 const selectClass =
   "flex h-9 rounded-md border border-stone-300 bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-700 dark:bg-stone-900";
@@ -195,33 +199,48 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
             </h2>
             <form onSubmit={submitIncident} className="mb-3 flex flex-wrap items-end gap-2">
               <div>
-                <label htmlFor="inc-issue" className="mb-1 block text-sm font-medium">Issue</label>
-                <select id="inc-issue" required value={incidentIssueId} onChange={(e) => setIncidentIssueId(e.target.value)} className={selectClass}>
-                  <option value="">Select…</option>
+                <Label htmlFor="inc-issue" className="mb-1 block text-sm font-medium">Issue</Label>
+                <Select value={incidentIssueId || "__none__"} onValueChange={(v) => setIncidentIssueId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="inc-issue" className={selectClass}>
+                    <SelectValue placeholder="Select…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Select…</SelectItem>
                   {issues.map((i) => (
-                    <option key={i.id} value={i.id}>{i.key ?? `#${i.number}`} {i.title}</option>
+                    <SelectItem key={i.id} value={i.id}>{i.key ?? `#${i.number}`} {i.title}</SelectItem>
                   ))}
-                </select>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="inc-impact" className="mb-1 block text-sm font-medium">Impact (1–3)</label>
-                <select id="inc-impact" value={impact} onChange={(e) => setImpact(e.target.value)} className={selectClass}>
-                  <option>1</option><option>2</option><option>3</option>
-                </select>
+                <Label htmlFor="inc-impact" className="mb-1 block text-sm font-medium">Impact (1–3)</Label>
+                <Select value={impact} onValueChange={(v) => setImpact(v)}>
+                  <SelectTrigger id="inc-impact" className={selectClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="inc-urgency" className="mb-1 block text-sm font-medium">Urgency (1–3)</label>
-                <select id="inc-urgency" value={urgency} onChange={(e) => setUrgency(e.target.value)} className={selectClass}>
-                  <option>1</option><option>2</option><option>3</option>
-                </select>
+                <Label htmlFor="inc-urgency" className="mb-1 block text-sm font-medium">Urgency (1–3)</Label>
+                <Select value={urgency} onValueChange={(v) => setUrgency(v)}>
+                  <SelectTrigger id="inc-urgency" className={selectClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="inc-category" className="mb-1 block text-sm font-medium">Category</label>
+                <Label htmlFor="inc-category" className="mb-1 block text-sm font-medium">Category</Label>
                 <Input id="inc-category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="network" className="w-36" />
               </div>
-              <label className="flex items-center gap-2 pb-2 text-sm">
-                <input type="checkbox" checked={majorIncident} onChange={(e) => setMajorIncident(e.target.checked)} /> Major
-              </label>
+              <Label className="flex items-center gap-2 pb-2 text-sm">
+                <Checkbox  checked={majorIncident} onCheckedChange={(checked) => setMajorIncident(checked === true)} /> Major
+              </Label>
               <Button type="submit" size="sm" disabled={busy || !incidentIssueId}>Classify</Button>
             </form>
             {incidents.length === 0 ? (
@@ -259,25 +278,35 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
             <h2 className="mb-2 font-semibold">Problems / known errors</h2>
             <form onSubmit={submitProblem} className="mb-3 flex flex-wrap items-end gap-2">
               <div className="min-w-56 flex-1">
-                <label htmlFor="prob-title" className="mb-1 block text-sm font-medium">Problem title</label>
+                <Label htmlFor="prob-title" className="mb-1 block text-sm font-medium">Problem title</Label>
                 <Input id="prob-title" required value={problemTitle} onChange={(e) => setProblemTitle(e.target.value)} placeholder="Recurring DB outages" />
               </div>
               <Button type="submit" size="sm" disabled={busy || !problemTitle.trim()}>Create problem</Button>
             </form>
             <form onSubmit={submitLink} className="mb-3 flex flex-wrap items-end gap-2">
               <div>
-                <label htmlFor="link-problem" className="mb-1 block text-sm font-medium">Problem</label>
-                <select id="link-problem" required value={linkProblemId} onChange={(e) => setLinkProblemId(e.target.value)} className={selectClass}>
-                  <option value="">Select…</option>
-                  {problems.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-                </select>
+                <Label htmlFor="link-problem" className="mb-1 block text-sm font-medium">Problem</Label>
+                <Select value={linkProblemId || "__none__"} onValueChange={(v) => setLinkProblemId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="link-problem" className={selectClass}>
+                    <SelectValue placeholder="Select…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Select…</SelectItem>
+                  {problems.map((p) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="link-issue" className="mb-1 block text-sm font-medium">Incident issue</label>
-                <select id="link-issue" required value={linkIssueId} onChange={(e) => setLinkIssueId(e.target.value)} className={selectClass}>
-                  <option value="">Select…</option>
-                  {incidents.map((inc) => <option key={inc.id} value={inc.issueId}>{issueLabel(inc.issueId)}</option>)}
-                </select>
+                <Label htmlFor="link-issue" className="mb-1 block text-sm font-medium">Incident issue</Label>
+                <Select value={linkIssueId || "__none__"} onValueChange={(v) => setLinkIssueId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="link-issue" className={selectClass}>
+                    <SelectValue placeholder="Select…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Select…</SelectItem>
+                  {incidents.map((inc) => <SelectItem key={inc.id} value={inc.issueId}>{issueLabel(inc.issueId)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <Button type="submit" size="sm" variant="outline" disabled={busy || !linkProblemId || !linkIssueId}>Link incident</Button>
             </form>
@@ -314,23 +343,38 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
             </h2>
             <form onSubmit={submitChange} className="mb-3 flex flex-wrap items-end gap-2">
               <div>
-                <label htmlFor="chg-issue" className="mb-1 block text-sm font-medium">Issue</label>
-                <select id="chg-issue" required value={changeIssueId} onChange={(e) => setChangeIssueId(e.target.value)} className={selectClass}>
-                  <option value="">Select…</option>
-                  {issues.map((i) => <option key={i.id} value={i.id}>{i.key ?? `#${i.number}`} {i.title}</option>)}
-                </select>
+                <Label htmlFor="chg-issue" className="mb-1 block text-sm font-medium">Issue</Label>
+                <Select value={changeIssueId || "__none__"} onValueChange={(v) => setChangeIssueId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="chg-issue" className={selectClass}>
+                    <SelectValue placeholder="Select…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Select…</SelectItem>
+                  {issues.map((i) => <SelectItem key={i.id} value={i.id}>{i.key ?? `#${i.number}`} {i.title}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="chg-type" className="mb-1 block text-sm font-medium">Type</label>
-                <select id="chg-type" value={changeType} onChange={(e) => setChangeType(e.target.value)} className={selectClass}>
-                  <option value="standard">standard</option><option value="normal">normal</option><option value="emergency">emergency</option>
-                </select>
+                <Label htmlFor="chg-type" className="mb-1 block text-sm font-medium">Type</Label>
+                <Select value={changeType} onValueChange={(v) => setChangeType(v)}>
+                  <SelectTrigger id="chg-type" className={selectClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="standard">standard</SelectItem><SelectItem value="normal">normal</SelectItem><SelectItem value="emergency">emergency</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label htmlFor="chg-risk" className="mb-1 block text-sm font-medium">Risk</label>
-                <select id="chg-risk" value={changeRisk} onChange={(e) => setChangeRisk(e.target.value)} className={selectClass}>
-                  <option value="low">low</option><option value="medium">medium</option><option value="high">high</option>
-                </select>
+                <Label htmlFor="chg-risk" className="mb-1 block text-sm font-medium">Risk</Label>
+                <Select value={changeRisk} onValueChange={(v) => setChangeRisk(v)}>
+                  <SelectTrigger id="chg-risk" className={selectClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="low">low</SelectItem><SelectItem value="medium">medium</SelectItem><SelectItem value="high">high</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <Button type="submit" size="sm" disabled={busy || !changeIssueId}>Create change</Button>
             </form>
@@ -343,7 +387,7 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <Link href={`/issues/${c.issueId}`} className="font-medium hover:underline">{issueLabel(c.issueId)}</Link>
                       <span className="text-stone-500">{c.changeType} · risk {c.risk} · {c.status}</span>
-                      {c.scheduledStart ? <span className="text-stone-500">· {new Date(c.scheduledStart).toLocaleString()} → {c.scheduledEnd ? new Date(c.scheduledEnd).toLocaleString() : ""}</span> : null}
+                      {c.scheduledStart ? <span className="text-stone-500">· {formatDateTime(c.scheduledStart)} → {c.scheduledEnd ? formatDateTime(c.scheduledEnd) : ""}</span> : null}
                       {c.pir ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">PIR: {c.pir.outcome}</span> : null}
                     </div>
                     <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -355,12 +399,12 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
                       ) : null}
                       {c.status === "approved" ? (
                         <>
-                          <label className="text-xs">Start
+                          <Label className="text-xs">Start
                             <Input type="datetime-local" value={schedule[c.id]?.start ?? ""} onChange={(e) => setSchedule((s) => ({ ...s, [c.id]: { start: e.target.value, end: s[c.id]?.end ?? "" } }))} className="ml-1 w-44" />
-                          </label>
-                          <label className="text-xs">End
+                          </Label>
+                          <Label className="text-xs">End
                             <Input type="datetime-local" value={schedule[c.id]?.end ?? ""} onChange={(e) => setSchedule((s) => ({ ...s, [c.id]: { start: s[c.id]?.start ?? "", end: e.target.value } }))} className="ml-1 w-44" />
-                          </label>
+                          </Label>
                           <Button type="button" size="sm" disabled={busy || !schedule[c.id]?.start || !schedule[c.id]?.end} onClick={() => scheduleChange.mutate(c.id)}>Schedule</Button>
                         </>
                       ) : null}
@@ -371,11 +415,16 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
                       ) : null}
                       {c.status === "implemented" ? (
                         <>
-                          <label className="text-xs">PIR outcome
-                            <select value={pirOutcome[c.id] ?? "success"} onChange={(e) => setPirOutcome((s) => ({ ...s, [c.id]: e.target.value }))} className={`${selectClass} ml-1`}>
-                              <option value="success">success</option><option value="partial">partial</option><option value="failed">failed</option>
-                            </select>
-                          </label>
+                          <Label className="text-xs">PIR outcome
+                            <Select value={pirOutcome[c.id] ?? "success"} onValueChange={(v) => setPirOutcome((s) => ({ ...s, [c.id]: v }))}>
+                              <SelectTrigger className={`${selectClass} ml-1`}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {/* items */}<SelectItem value="success">success</SelectItem><SelectItem value="partial">partial</SelectItem><SelectItem value="failed">failed</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </Label>
                           <Button type="button" size="sm" disabled={busy} onClick={() => pir.mutate(c.id)}>Complete PIR</Button>
                         </>
                       ) : null}
@@ -395,7 +444,7 @@ export default function ItsmPage({ params }: { params: Promise<{ id: string }> }
             ) : (
               <ul className="space-y-1 text-sm">
                 {scheduledChanges.map((c) => (
-                  <li key={c.id}>{c.scheduledStart ? new Date(c.scheduledStart).toLocaleString() : ""} — {issueLabel(c.issueId)} ({c.status})</li>
+                  <li key={c.id}>{c.scheduledStart ? formatDateTime(c.scheduledStart) : ""} — {issueLabel(c.issueId)} ({c.status})</li>
                 ))}
               </ul>
             )}

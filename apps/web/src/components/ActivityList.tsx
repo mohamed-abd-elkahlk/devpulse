@@ -1,8 +1,9 @@
 import type { ActivityItem } from "../lib/api.js";
-import { formatRelativeTime } from "../lib/format.js";
+import { formatDateTime, formatRelativeTime } from "../lib/format.js";
 import { useI18n } from "../lib/i18n.js";
 import { Avatar } from "./Avatar.js";
 import { EmptyState } from "./states.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.js";
 
 function describeActivity(a: ActivityItem): string {
   const issue =
@@ -58,13 +59,14 @@ export function ActivityList({ items }: { items: ActivityItem[] }) {
               <span className="font-medium">{actorLabel}</span>{" "}
               <span className="text-stone-600 dark:text-stone-300">{describeActivity(a)}</span>
             </span>
-            <time
-              className="text-xs text-stone-500"
-              dateTime={a.createdAt}
-              title={new Date(a.createdAt).toLocaleString()}
-            >
-              {formatRelativeTime(a.createdAt, locale)}
-            </time>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <time className="text-xs text-stone-500" dateTime={a.createdAt}>
+                  {formatRelativeTime(a.createdAt, locale)}
+                </time>
+              </TooltipTrigger>
+              <TooltipContent>{formatDateTime(a.createdAt)}</TooltipContent>
+            </Tooltip>
           </li>
         );
       })}

@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { JobsTableView } from "../src/components/JobsTable.js";
+import { TooltipProvider } from "../src/components/ui/tooltip.js";
+
+function renderView(ui: React.ReactElement) {
+  return render(<TooltipProvider delayDuration={0}>{ui}</TooltipProvider>);
+}
 import type { JobView } from "../src/lib/admin-api.js";
 
 function job(overrides: Partial<JobView> = {}): JobView {
@@ -32,18 +37,17 @@ const base = {
 
 describe("JobsTableView", () => {
   it("shows loading, error and empty states", () => {
-    const { container, rerender } = render(<JobsTableView {...base} jobs={[]} isLoading={true} error={null} />);
+    const { container, rerender } = renderView(<JobsTableView {...base} jobs={[]} isLoading={true} error={null} />);
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-    rerender(<JobsTableView {...base} jobs={[]} isLoading={false} error={new Error("upstream down")} />);
+    rerender(<TooltipProvider delayDuration={0}><JobsTableView {...base} jobs={[]} isLoading={false} error={new Error("upstream down")} /></TooltipProvider>);
     expect(screen.getByRole("alert")).toHaveTextContent("upstream down");
-    rerender(<JobsTableView {...base} jobs={[]} isLoading={false} error={null} />);
+    rerender(<TooltipProvider delayDuration={0}><JobsTableView {...base} jobs={[]} isLoading={false} error={null} /></TooltipProvider>);
     expect(screen.getByText(/No jobs match/)).toBeInTheDocument();
   });
 
   it("offers Retry only for dead jobs and reports the click", () => {
     const onRetry = vi.fn();
-    render(
-      <JobsTableView
+    renderView(<JobsTableView
         {...base}
         onRetry={onRetry}
         jobs={[job(), job({ id: "job-2", status: "dead", attempts: 5, last_error: "smtp boom" })]}
@@ -59,8 +63,7 @@ describe("JobsTableView", () => {
   });
 
   it("expands the payload on demand", () => {
-    render(
-      <JobsTableView
+    renderView(<JobsTableView
         {...base}
         expandedIds={new Set(["job-1"])}
         jobs={[job()]}

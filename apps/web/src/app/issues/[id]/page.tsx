@@ -18,10 +18,16 @@ import {
 import { Avatar } from "../../../components/Avatar.js";
 import { CustomFieldInput, formatCustomValue, type CustomValue } from "../../../components/CustomFieldInput.js";
 import { renderMarkdown } from "../../../lib/markdown.js";
-import { formatRelativeTime } from "../../../lib/format.js";
+import { formatDateTime, formatRelativeTime } from "../../../lib/format.js";
 import { RequireAuth } from "../../../components/RequireAuth.js";
 import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../components/states.js";
 import { api, formatBytes, ISSUE_LINK_TYPE, memberLabel, type AttachmentItem, type Issue, type IssueLinkType, type IssuePriority, type IssueStatus } from "../../../lib/api.js";
+import { Checkbox } from "../../../components/ui/checkbox.js";
+import { Input } from "../../../components/ui/input.js";
+import { Label } from "../../../components/ui/label.js";
+import { Textarea } from "../../../components/ui/textarea.js";
+import { Button } from "../../../components/ui/button.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select.js";
 
 const PRIORITY_CLASSES: Record<IssuePriority, string> = {
   none: "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300",
@@ -441,12 +447,12 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
           <form onSubmit={onSave} className="mb-10 w-full space-y-3 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-sm">
             <h2 className="font-semibold">Edit issue</h2>
             <div>
-              <label htmlFor="title" className="mb-1 block text-sm font-medium">Title</label>
-              <input id="title" required disabled={!canEditIssue} value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+              <Label htmlFor="title" className="mb-1 block text-sm font-medium">Title</Label>
+              <Input id="title" required disabled={!canEditIssue} value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
             </div>
             <div>
-              <label htmlFor="description" className="mb-1 block text-sm font-medium">Description</label>
-              <textarea
+              <Label htmlFor="description" className="mb-1 block text-sm font-medium">Description</Label>
+              <Textarea
                 id="description"
                 disabled={!canEditIssue}
                 value={description}
@@ -463,9 +469,13 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
               ) : null}
             </div>
             <div>
-              <label htmlFor="assignee" className="mb-1 block text-sm font-medium">Assignee</label>
-              <select id="assignee" disabled={!canEditIssue} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputClass}>
-                <option value="">Unassigned</option>
+              <Label htmlFor="assignee" className="mb-1 block text-sm font-medium">Assignee</Label>
+              <Select value={assigneeId || "__none__"} onValueChange={(v) => setAssigneeId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="assignee" className={inputClass}>
+                  <SelectValue placeholder="Unassigned" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">Unassigned</SelectItem>
                 {members
                   .filter(
                     (m) =>
@@ -473,65 +483,91 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                       m.userId === issue.assigneeId,
                   )
                   .map((m) => (
-                  <option key={m.userId} value={m.userId}>{memberLabel(m)}</option>
+                  <SelectItem key={m.userId} value={m.userId}>{memberLabel(m)}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="priority" className="mb-1 block text-sm font-medium">Priority</label>
-              <select id="priority" disabled={!canEditIssue} value={priority} onChange={(e) => setPriority(e.target.value as IssuePriority)} className={inputClass}>
-                <option value="none">none</option>
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
-                <option value="urgent">urgent</option>
-              </select>
+              <Label htmlFor="priority" className="mb-1 block text-sm font-medium">Priority</Label>
+              <Select value={priority} onValueChange={(v) => setPriority(v as IssuePriority)} disabled={!canEditIssue}>
+                <SelectTrigger id="priority" className={inputClass}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="none">none</SelectItem>
+                <SelectItem value="low">low</SelectItem>
+                <SelectItem value="medium">medium</SelectItem>
+                <SelectItem value="high">high</SelectItem>
+                <SelectItem value="urgent">urgent</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="dueDate" className="mb-1 block text-sm font-medium">Due date</label>
-              <input id="dueDate" type="datetime-local" disabled={!canEditIssue} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputClass} />
+              <Label htmlFor="dueDate" className="mb-1 block text-sm font-medium">Due date</Label>
+              <Input id="dueDate" type="datetime-local" disabled={!canEditIssue} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputClass} />
             </div>
             <div>
-              <label htmlFor="estimate" className="mb-1 block text-sm font-medium">Estimate (story points)</label>
-              <input id="estimate" type="number" min={0} max={10000} disabled={!canEditIssue} value={estimate} onChange={(e) => setEstimate(e.target.value)} className={inputClass} />
+              <Label htmlFor="estimate" className="mb-1 block text-sm font-medium">Estimate (story points)</Label>
+              <Input id="estimate" type="number" min={0} max={10000} disabled={!canEditIssue} value={estimate} onChange={(e) => setEstimate(e.target.value)} className={inputClass} />
             </div>
             <div>
-              <label htmlFor="parent" className="mb-1 block text-sm font-medium">Parent issue</label>
-              <select id="parent" disabled={!canEditIssue} value={parentId} onChange={(e) => setParentId(e.target.value)} className={inputClass}>
-                <option value="">No parent</option>
+              <Label htmlFor="parent" className="mb-1 block text-sm font-medium">Parent issue</Label>
+              <Select value={parentId || "__none__"} onValueChange={(v) => setParentId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="parent" className={inputClass}>
+                  <SelectValue placeholder="No parent" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">No parent</SelectItem>
                 {projectIssues
                   .filter((pi) => pi.id !== id)
                   .map((pi) => (
-                    <option key={pi.id} value={pi.id}>#{pi.number} {pi.title}</option>
+                    <SelectItem key={pi.id} value={pi.id}>#{pi.number} {pi.title}</SelectItem>
                   ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="cycle" className="mb-1 block text-sm font-medium">Cycle</label>
-              <select id="cycle" disabled={!canEditIssue} value={cycleId} onChange={(e) => setCycleId(e.target.value)} className={inputClass}>
-                <option value="">No cycle</option>
+              <Label htmlFor="cycle" className="mb-1 block text-sm font-medium">Cycle</Label>
+              <Select value={cycleId || "__none__"} onValueChange={(v) => setCycleId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="cycle" className={inputClass}>
+                  <SelectValue placeholder="No cycle" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">No cycle</SelectItem>
                 {(cyclesQuery.data?.items ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}{c.completedAt ? " (completed)" : ""}</option>
+                  <SelectItem key={c.id} value={c.id}>{c.name}{c.completedAt ? " (completed)" : ""}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="milestone" className="mb-1 block text-sm font-medium">Milestone</label>
-              <select id="milestone" disabled={!canEditIssue} value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)} className={inputClass}>
-                <option value="">No milestone</option>
+              <Label htmlFor="milestone" className="mb-1 block text-sm font-medium">Milestone</Label>
+              <Select value={milestoneId || "__none__"} onValueChange={(v) => setMilestoneId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="milestone" className={inputClass}>
+                  <SelectValue placeholder="No milestone" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">No milestone</SelectItem>
                 {(milestonesQuery.data?.items ?? []).map((m) => (
-                  <option key={m.id} value={m.id}>{m.name}{m.completedAt ? " (completed)" : ""}</option>
+                  <SelectItem key={m.id} value={m.id}>{m.name}{m.completedAt ? " (completed)" : ""}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="issueType" className="mb-1 block text-sm font-medium">Issue type</label>
-              <select id="issueType" disabled={!canEditIssue} value={issueTypeId} onChange={(e) => setIssueTypeId(e.target.value)} className={inputClass}>
-                <option value="">Untyped</option>
+              <Label htmlFor="issueType" className="mb-1 block text-sm font-medium">Issue type</Label>
+              <Select value={issueTypeId || "__none__"} onValueChange={(v) => setIssueTypeId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="issueType" className={inputClass}>
+                  <SelectValue placeholder="Untyped" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">Untyped</SelectItem>
                 {(issueTypesQuery.data?.items ?? []).map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
+                  <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
               {issueTypeId !== (issue?.issueTypeId ?? "") ? (
                 <p className="mt-1 text-xs text-stone-500">
                   Changing type re-validates required fields for the new type on save.
@@ -549,39 +585,49 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
               />
             ))}
             <div>
-              <label htmlFor="component" className="mb-1 block text-sm font-medium">Component</label>
-              <select id="component" disabled={!canEditIssue} value={componentId} onChange={(e) => setComponentId(e.target.value)} className={inputClass}>
-                <option value="">No component</option>
+              <Label htmlFor="component" className="mb-1 block text-sm font-medium">Component</Label>
+              <Select value={componentId || "__none__"} onValueChange={(v) => setComponentId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="component" className={inputClass}>
+                  <SelectValue placeholder="No component" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">No component</SelectItem>
                 {(componentsQuery.data?.items ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="version" className="mb-1 block text-sm font-medium">Fix version</label>
-              <select id="version" disabled={!canEditIssue} value={versionId} onChange={(e) => setVersionId(e.target.value)} className={inputClass}>
-                <option value="">No version</option>
+              <Label htmlFor="version" className="mb-1 block text-sm font-medium">Fix version</Label>
+              <Select value={versionId || "__none__"} onValueChange={(v) => setVersionId((v === "__none__" ? "" : v))} disabled={!canEditIssue}>
+                <SelectTrigger id="version" className={inputClass}>
+                  <SelectValue placeholder="No version" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">No version</SelectItem>
                 {(versionsQuery.data?.items ?? []).map((v) => (
-                  <option key={v.id} value={v.id}>{v.name}{v.releasedAt ? " (released)" : ""}</option>
+                  <SelectItem key={v.id} value={v.id}>{v.name}{v.releasedAt ? " (released)" : ""}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <fieldset disabled={!canEditIssue}>
               <legend className="mb-1 text-sm font-medium">Reviewers</legend>
               <div className="flex flex-wrap gap-2">
                 {members.map((m) => (
-                  <label key={m.userId} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs">
-                    <input
-                      type="checkbox"
+                  <Label key={m.userId} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs">
+                    <Checkbox
+                      
                       checked={reviewerIds.includes(m.userId)}
-                      onChange={(e) =>
+                      onCheckedChange={(checked) =>
                         setReviewerIds((prev) =>
-                          e.target.checked ? [...prev, m.userId] : prev.filter((x) => x !== m.userId),
+                          checked === true ? [...prev, m.userId] : prev.filter((x) => x !== m.userId),
                         )
                       }
                     />
                     {memberLabel(m)}
-                  </label>
+                  </Label>
                 ))}
               </div>
             </fieldset>
@@ -590,13 +636,13 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                 <legend className="mb-1 text-sm font-medium">Labels</legend>
                 <div className="flex flex-wrap gap-2">
                   {projectLabels.map((label) => (
-                    <label key={label.id} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs" style={{ borderColor: label.color }}>
-                      <input
-                        type="checkbox"
+                    <Label key={label.id} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs" style={{ borderColor: label.color }}>
+                      <Checkbox
+                        
                         checked={labelIds.includes(label.id)}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           setLabelIds((prev) =>
-                            e.target.checked
+                            checked === true
                               ? [...prev, label.id]
                               : prev.filter((x) => x !== label.id),
                           )
@@ -604,14 +650,14 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                       />
                       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: label.color }} />
                       {label.name}
-                    </label>
+                    </Label>
                   ))}
                 </div>
               </fieldset>
             ) : null}
-            <button type="submit" disabled={saveMutation.isPending || !canEditIssue} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+            <Button type="submit" disabled={saveMutation.isPending || !canEditIssue} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
               {saveMutation.isPending ? "Saving…" : "Save changes"}
-            </button>
+            </Button>
           </form>
 
           <section className="mb-10">
@@ -636,26 +682,26 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                         <span className="font-medium">{att.filename}</span>{" "}
                         <span className="text-stone-500">
                           {formatBytes(att.sizeBytes)} · {authorLabel(att.uploadedById)} ·{" "}
-                          {new Date(att.createdAt).toLocaleString()}
+                          {formatDateTime(att.createdAt)}
                         </span>
                       </span>
-                      <button
+                      <Button
                         type="button"
                         disabled={downloadMutation.isPending}
                         onClick={() => downloadMutation.mutate(att)}
                         className="text-sm font-medium hover:underline disabled:opacity-50"
                       >
                         Download
-                      </button>
+                      </Button>
                       {canDelete ? (
-                        <button
+                        <Button
                           type="button"
                           disabled={deleteAttachmentMutation.isPending}
                           onClick={() => deleteAttachmentMutation.mutate(att.id)}
                           className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"
                         >
                           Delete
-                        </button>
+                        </Button>
                       ) : null}
                     </li>
                   );
@@ -664,10 +710,10 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
             )}
             {myRole !== "viewer" ? (
               <form onSubmit={onUpload} className="flex flex-wrap items-center gap-3">
-                <label htmlFor="attachment-file" className="sr-only">
+                <Label htmlFor="attachment-file" className="sr-only">
                   Attach a file (max 10 MB)
-                </label>
-                <input
+                </Label>
+                <Input
                   id="attachment-file"
                   ref={fileInputRef}
                   type="file"
@@ -675,13 +721,13 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                   accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,application/zip"
                   className="text-sm"
                 />
-                <button
+                <Button
                   type="submit"
                   disabled={uploadMutation.isPending}
                   className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50"
                 >
                   {uploadMutation.isPending ? "Uploading…" : "Attach file"}
-                </button>
+                </Button>
               </form>
             ) : null}
           </section>
@@ -709,21 +755,21 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                         Internal note
                       </span>
                     ) : null}
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setReplyToId(comment.id)}
                       className="ml-3 font-medium text-stone-600 hover:underline dark:text-stone-300"
                     >
                       Reply
-                    </button>
+                    </Button>
                     {(comment.authorId === user?.id || myRole === "owner" || myRole === "maintainer") ? (
-                      <button
+                      <Button
                         type="button"
                         onClick={() => deleteCommentMutation.mutate(comment.id)}
                         className="ml-3 font-medium text-red-700 hover:underline"
                       >
                         Delete
-                      </button>
+                      </Button>
                     ) : null}
                   </p>
                   <div className="text-sm" dangerouslySetInnerHTML={{ __html: renderMarkdown(comment.body) }} />
@@ -731,14 +777,14 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
               ))}
             </ul>
             {commentsQuery.hasNextPage ? (
-              <button
+              <Button
                 type="button"
                 disabled={commentsQuery.isFetchingNextPage}
                 onClick={() => void commentsQuery.fetchNextPage()}
                 className="mb-6 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
               >
                 {commentsQuery.isFetchingNextPage ? "Loading more…" : "Load more comments"}
-              </button>
+              </Button>
             ) : null}
             </>
           )}
@@ -748,13 +794,13 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
           ) : (
           <form onSubmit={onComment} className="max-w-xl space-y-3">
             <div>
-              <label htmlFor="comment" className="mb-1 block text-sm font-medium">Add a comment</label>
+              <Label htmlFor="comment" className="mb-1 block text-sm font-medium">Add a comment</Label>
               {replyToId ? (
                 <p className="mb-1 flex items-center gap-2 text-xs text-stone-500">
                   Replying…
-                  <button type="button" onClick={() => setReplyToId(null)} className="font-medium underline">
+                  <Button type="button" onClick={() => setReplyToId(null)} className="font-medium underline">
                     Cancel reply
-                  </button>
+                  </Button>
                 </p>
               ) : null}
               {viewingOthers.length > 0 ? (
@@ -765,7 +811,7 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                     .join(", ")}
                 </p>
               ) : null}
-              <textarea
+              <Textarea
                 id="comment"
                 required
                 onPaste={(e) => void onPasteImage(e, commentBody, setCommentBody)}
@@ -782,10 +828,10 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                 className={inputClass}
               />
               <p className="mt-1 text-xs text-stone-500">Mention a teammate with @their@email to notify them here.</p>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={commentInternal} onChange={(e) => setCommentInternal(e.target.checked)} />
+              <Label className="flex items-center gap-2 text-sm">
+                <Checkbox  checked={commentInternal} onCheckedChange={(checked) => setCommentInternal(checked === true)} />
                 Internal note (team only — hidden from service-desk customers)
-              </label>
+              </Label>
               {typingUserIds.filter((uid) => uid !== user?.id).length > 0 ? (
                 <p role="status" className="mt-1 text-xs text-stone-500">
                   {typingUserIds
@@ -796,27 +842,26 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                 </p>
               ) : null}
             </div>
-            <button type="submit" disabled={commentMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+            <Button type="submit" disabled={commentMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
               {commentMutation.isPending ? "Posting…" : "Post comment"}
-            </button>
+            </Button>
           </form>
           )}
             </div>
 
             <aside className="space-y-4 rounded-lg border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900 lg:sticky lg:top-4">
               <div>
-                <label htmlFor="status" className="mb-1 block text-sm font-medium">Status</label>
-                <select
-                  id="status"
-                  disabled={!canEditIssue}
-                  value={issue.status}
-                  onChange={(e) => statusMutation.mutate(e.target.value as IssueStatus)}
-                  className="w-full rounded-md border border-stone-300 px-3 py-2 dark:border-stone-700 dark:bg-stone-900"
-                >
-                  <option value="open">open</option>
-                  <option value="in_progress">in_progress</option>
-                  <option value="done">done</option>
-                </select>
+                <Label htmlFor="status" className="mb-1 block text-sm font-medium">Status</Label>
+                <Select value={issue.status} onValueChange={(v) => statusMutation.mutate(v as IssueStatus)} disabled={!canEditIssue}>
+                  <SelectTrigger id="status" className="w-full rounded-md border border-stone-300 px-3 py-2 dark:border-stone-700 dark:bg-stone-900">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="open">open</SelectItem>
+                  <SelectItem value="in_progress">in_progress</SelectItem>
+                  <SelectItem value="done">done</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <dl className="space-y-2 text-sm">
                 <div>
@@ -853,7 +898,7 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                 <div>
                   <dt className="text-xs uppercase text-stone-400">Due date</dt>
                   <dd className={issue.dueDate && issue.status !== "done" && new Date(issue.dueDate) < new Date() ? "font-semibold text-red-600 dark:text-red-400" : undefined}>
-                    {issue.dueDate ? new Date(issue.dueDate).toLocaleString() : "—"}
+                    {issue.dueDate ? formatDateTime(issue.dueDate) : "—"}
                   </dd>
                 </div>
                 <div>
@@ -931,7 +976,7 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                 </div>
                 <div>
                   <dt className="text-xs uppercase text-stone-400">Created</dt>
-                  <dd>{new Date(issue.createdAt).toLocaleString()}</dd>
+                  <dd>{formatDateTime(issue.createdAt)}</dd>
                 </div>
                 {issue.externalUrl?.startsWith("https://") ? (
                   <div>
@@ -975,7 +1020,7 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                           #{link.linkedIssue.number} {link.linkedIssue.title}
                         </Link>
                         {canEditIssue ? (
-                          <button
+                          <Button
                             type="button"
                             aria-label={`Remove link to ${link.linkedIssue.title}`}
                             disabled={deleteLinkMutation.isPending}
@@ -983,7 +1028,7 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                             className="font-bold text-stone-400 hover:text-red-600 disabled:opacity-50"
                           >
                             ×
-                          </button>
+                          </Button>
                         ) : null}
                       </span>
                     ))
@@ -997,28 +1042,38 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                       if (linkTargetId) createLinkMutation.mutate();
                     }}
                   >
-                    <label htmlFor="link-target" className="sr-only">Link target issue</label>
-                    <select id="link-target" required value={linkTargetId} onChange={(e) => setLinkTargetId(e.target.value)} className={`${inputClass} w-auto text-sm`}>
-                      <option value="">Choose issue…</option>
+                    <Label htmlFor="link-target" className="sr-only">Link target issue</Label>
+                    <Select value={linkTargetId || "__none__"} onValueChange={(v) => setLinkTargetId((v === "__none__" ? "" : v))}>
+                      <SelectTrigger id="link-target" className={`${inputClass} w-auto text-sm`}>
+                        <SelectValue placeholder="Choose issue…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* items */}<SelectItem value="__none__">Choose issue…</SelectItem>
                       {projectIssues
                         .filter((pi) => pi.id !== id)
                         .map((pi) => (
-                          <option key={pi.id} value={pi.id}>#{pi.number} {pi.title}</option>
+                          <SelectItem key={pi.id} value={pi.id}>#{pi.number} {pi.title}</SelectItem>
                         ))}
-                    </select>
-                    <label htmlFor="link-type" className="sr-only">Link type</label>
-                    <select id="link-type" value={linkType} onChange={(e) => setLinkType(e.target.value as IssueLinkType)} className={`${inputClass} w-auto text-sm`}>
-                      <option value={ISSUE_LINK_TYPE.BLOCKS}>blocks</option>
-                      <option value={ISSUE_LINK_TYPE.RELATES}>relates to</option>
-                      <option value={ISSUE_LINK_TYPE.DUPLICATES}>duplicates</option>
-                    </select>
-                    <button
+                      </SelectContent>
+                    </Select>
+                    <Label htmlFor="link-type" className="sr-only">Link type</Label>
+                    <Select value={linkType} onValueChange={(v) => setLinkType(v as IssueLinkType)}>
+                      <SelectTrigger id="link-type" className={`${inputClass} w-auto text-sm`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* items */}<SelectItem value={ISSUE_LINK_TYPE.BLOCKS}>blocks</SelectItem>
+                      <SelectItem value={ISSUE_LINK_TYPE.RELATES}>relates to</SelectItem>
+                      <SelectItem value={ISSUE_LINK_TYPE.DUPLICATES}>duplicates</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
                       type="submit"
                       disabled={!linkTargetId || createLinkMutation.isPending}
                       className="rounded-md border border-stone-300 px-2 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-stone-700"
                     >
                       Link
-                    </button>
+                    </Button>
                   </form>
                 ) : null}
               </div>
@@ -1041,51 +1096,56 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
               </div>
               </dl>
               <div className="space-y-2">
-                <button
+                <Button
                   type="button"
                   disabled={voteMutation.isPending}
                   onClick={() => voteMutation.mutate()}
                   className="w-full rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800"
                 >
                   {issue.votedByMe ? "♥" : "♡"} Vote ({issue.voteCount})
-                </button>
+                </Button>
                 {canEditIssue ? (
                   <>
-                    <button
+                    <Button
                       type="button"
                       disabled={cloneMutation.isPending}
                       onClick={() => cloneMutation.mutate()}
                       className="w-full rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800"
                     >
                       Clone issue
-                    </button>
+                    </Button>
                     <div className="flex gap-1.5">
-                      <label htmlFor="move-target" className="sr-only">Move to project</label>
-                      <select id="move-target" value={moveTargetId} onChange={(e) => setMoveTargetId(e.target.value)} className={`${inputClass} w-auto flex-1 text-sm`}>
-                        <option value="">Move to…</option>
+                      <Label htmlFor="move-target" className="sr-only">Move to project</Label>
+                      <Select value={moveTargetId || "__none__"} onValueChange={(v) => setMoveTargetId((v === "__none__" ? "" : v))}>
+                        <SelectTrigger id="move-target" className={`${inputClass} w-auto flex-1 text-sm`}>
+                          <SelectValue placeholder="Move to…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {/* items */}<SelectItem value="__none__">Move to…</SelectItem>
                         {(allProjectsQuery.data?.items ?? [])
                           .filter((p) => p.id !== projectId)
                           .map((p) => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
+                            <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                           ))}
-                      </select>
-                      <button
+                        </SelectContent>
+                      </Select>
+                      <Button
                         type="button"
                         disabled={!moveTargetId || moveMutation.isPending}
                         onClick={() => moveMutation.mutate()}
                         className="rounded-md border border-stone-300 px-3 py-2 text-sm font-medium disabled:opacity-50 dark:border-stone-700"
                       >
                         Move
-                      </button>
+                      </Button>
                     </div>
-                    <button
+                    <Button
                       type="button"
                       disabled={shareMutation.isPending}
                       onClick={() => shareMutation.mutate()}
                       className="w-full rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800"
                     >
                       Create share link
-                    </button>
+                    </Button>
                     {shareUrl ? (
                       <p className="break-all rounded-md bg-stone-100 p-2 font-mono text-xs dark:bg-stone-800">{shareUrl}</p>
                     ) : null}
@@ -1101,14 +1161,14 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                             {rev.title} · {formatRelativeTime(rev.createdAt)}
                           </span>
                           {canEditIssue ? (
-                            <button
+                            <Button
                               type="button"
                               disabled={restoreRevisionMutation.isPending}
                               onClick={() => restoreRevisionMutation.mutate(rev.id)}
                               className="font-medium text-emerald-700 hover:underline disabled:opacity-50"
                             >
                               Restore
-                            </button>
+                            </Button>
                           ) : null}
                         </li>
                       ))}
@@ -1139,26 +1199,26 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
                   </div>
                 ) : null}
               </div>
-              <button
+              <Button
                 type="button"
                 disabled={watchMutation.isPending}
                 onClick={() => watchMutation.mutate()}
                 className="w-full rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800"
               >
                 {isWatching ? "Unwatch" : "Watch"}
-              </button>
+              </Button>
               {myRole === "owner" ||
               myRole === "maintainer" ||
               issue.reporterId === user?.id ||
               issue.assigneeId === user?.id ? (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <button
+                    <Button
                       type="button"
                       className="w-full rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:bg-red-950 dark:text-red-300"
                     >
                       Delete issue
-                    </button>
+                    </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>

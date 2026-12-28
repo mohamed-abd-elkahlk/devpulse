@@ -5,6 +5,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "../../../../../components/ui/button.js";
 import { ErrorState, LoadingState, errorMessage } from "../../../../../components/states.js";
 import { api } from "../../../../../lib/api.js";
+import { formatDate, formatDateTime } from "../../../../../lib/format.js";
+import { Label } from "../../../../../components/ui/label.js";
+import { Textarea } from "../../../../../components/ui/textarea.js";
 
 type PortalTicket = Awaited<ReturnType<typeof api.getPortalTicket>>;
 
@@ -81,9 +84,9 @@ export default function PortalTicketPage() {
           </h1>
           <p className="mb-4 mt-1 text-sm text-stone-500">
             {ticket.ticket.status} · {ticket.ticket.priority} · opened{" "}
-            {new Date(ticket.ticket.createdAt).toLocaleDateString()}
+            {formatDate(ticket.ticket.createdAt)}
             {ticket.ticket.slaDueAt
-              ? ` · response due ${new Date(ticket.ticket.slaDueAt).toLocaleString()}`
+              ? ` · response due ${formatDateTime(ticket.ticket.slaDueAt)}`
               : ""}
           </p>
           <ul className="mb-6 space-y-3">
@@ -98,17 +101,17 @@ export default function PortalTicketPage() {
               >
                 <p className="mb-1 text-xs font-medium text-stone-500">
                   {m.authorName} · {m.kind === "customer" ? "You" : "Support"} ·{" "}
-                  {new Date(m.createdAt).toLocaleString()}
+                  {formatDateTime(m.createdAt)}
                 </p>
                 <p className="whitespace-pre-wrap">{m.body}</p>
               </li>
             ))}
           </ul>
           <form onSubmit={onSubmit} className="space-y-2">
-            <label htmlFor="portal-reply" className="mb-1 block text-sm font-medium">
+            <Label htmlFor="portal-reply" className="mb-1 block text-sm font-medium">
               Reply
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="portal-reply"
               rows={3}
               required

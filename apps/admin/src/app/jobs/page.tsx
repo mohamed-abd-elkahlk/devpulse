@@ -6,6 +6,9 @@ import { AdminShell } from "../../components/AdminShell.js";
 import { JobsTableView } from "../../components/JobsTable.js";
 import { ErrorState, errorMessage } from "../../components/states.js";
 import { adminApi } from "../../lib/admin-api.js";
+import { Label } from "../../components/ui/label.js";
+import { Button } from "../../components/ui/button.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select.js";
 
 export default function JobsPage() {
   const queryClient = useQueryClient();
@@ -49,39 +52,39 @@ export default function JobsPage() {
 
       <div className="mb-4 flex flex-wrap gap-3">
         <div>
-          <label htmlFor="status-filter" className="sr-only">Status</label>
-          <select
-            id="status-filter"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
+          <Label htmlFor="status-filter" className="sr-only">Status</Label>
+          <Select value={status || "__none__"} onValueChange={(v) => {
+              setStatus((v === "__none__" ? "" : v));
               setCursor(undefined);
-            }}
-            className={selectClass}
-          >
-            <option value="">All statuses</option>
-            <option value="queued">queued</option>
-            <option value="running">running</option>
-            <option value="succeeded">succeeded</option>
-            <option value="failed">failed</option>
-            <option value="dead">dead</option>
-          </select>
+            }}>
+            <SelectTrigger id="status-filter" className={selectClass}>
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">All statuses</SelectItem>
+            <SelectItem value="queued">queued</SelectItem>
+            <SelectItem value="running">running</SelectItem>
+            <SelectItem value="succeeded">succeeded</SelectItem>
+            <SelectItem value="failed">failed</SelectItem>
+            <SelectItem value="dead">dead</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div>
-          <label htmlFor="type-filter" className="sr-only">Type</label>
-          <select
-            id="type-filter"
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
+          <Label htmlFor="type-filter" className="sr-only">Type</Label>
+          <Select value={type || "__none__"} onValueChange={(v) => {
+              setType((v === "__none__" ? "" : v));
               setCursor(undefined);
-            }}
-            className={selectClass}
-          >
-            <option value="">All types</option>
-            <option value="notify_user">notify_user</option>
-            <option value="notify_team">notify_team</option>
-          </select>
+            }}>
+            <SelectTrigger id="type-filter" className={selectClass}>
+              <SelectValue placeholder="All types" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">All types</SelectItem>
+            <SelectItem value="notify_user">notify_user</SelectItem>
+            <SelectItem value="notify_team">notify_team</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -96,13 +99,13 @@ export default function JobsPage() {
       />
 
       {jobsQuery.data?.nextCursor ? (
-        <button
+        <Button
           type="button"
           onClick={() => setCursor(jobsQuery.data?.nextCursor ?? undefined)}
           className="mt-4 rounded-md border border-stone-300 bg-white dark:bg-stone-900 px-4 py-2 text-sm font-medium hover:bg-stone-50"
         >
           Next page
-        </button>
+        </Button>
       ) : null}
     </AdminShell>
   );

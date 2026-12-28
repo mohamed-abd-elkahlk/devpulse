@@ -10,6 +10,8 @@ import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../compon
 import { Button } from "../../components/ui/button.js";
 import { Input } from "../../components/ui/input.js";
 import { api } from "../../lib/api.js";
+import { Checkbox } from "../../components/ui/checkbox.js";
+import { Label } from "../../components/ui/label.js";
 
 export default function PlansPage() {
   const router = useRouter();
@@ -58,15 +60,15 @@ export default function PlansPage() {
         </h2>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-48 flex-1">
-            <label htmlFor="plan-name" className="mb-1 block text-sm font-medium">Name</label>
+            <Label htmlFor="plan-name" className="mb-1 block text-sm font-medium">Name</Label>
             <Input id="plan-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="2027 Roadmap" />
           </div>
           <div>
-            <label htmlFor="plan-start" className="mb-1 block text-sm font-medium">Start</label>
+            <Label htmlFor="plan-start" className="mb-1 block text-sm font-medium">Start</Label>
             <Input id="plan-start" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="plan-end" className="mb-1 block text-sm font-medium">End</label>
+            <Label htmlFor="plan-end" className="mb-1 block text-sm font-medium">End</Label>
             <Input id="plan-end" type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
           <Button type="submit" size="sm" disabled={createMutation.isPending || selectedProjects.length === 0}>
@@ -82,18 +84,18 @@ export default function PlansPage() {
           ) : (
             <div className="flex flex-wrap gap-3">
               {projects.map((p) => (
-                <label key={p.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
+                <Label key={p.id} className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    
                     checked={selectedProjects.includes(p.id)}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setSelectedProjects((prev) =>
-                        e.target.checked ? [...prev, p.id] : prev.filter((x) => x !== p.id),
+                        checked === true ? [...prev, p.id] : prev.filter((x) => x !== p.id),
                       )
                     }
                   />
                   {p.name}
-                </label>
+                </Label>
               ))}
             </div>
           )}

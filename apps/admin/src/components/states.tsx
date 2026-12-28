@@ -1,3 +1,5 @@
+import { Skeleton } from "./ui/skeleton.js";
+
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
     <p role="status" className="py-8 text-center text-sm text-stone-500">
@@ -30,10 +32,7 @@ export function SkeletonRows({ count = 3 }: { count?: number }) {
   return (
     <div aria-busy="true" className="space-y-2">
       {Array.from({ length: count }, (_, i) => (
-        <div
-          key={i}
-          className="h-12 animate-pulse rounded-lg border border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-900"
-        />
+        <Skeleton key={i} className="h-12 w-full rounded-lg" />
       ))}
     </div>
   );

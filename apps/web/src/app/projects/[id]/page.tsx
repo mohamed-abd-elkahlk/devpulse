@@ -12,6 +12,15 @@ import { api, memberLabel, type IssuePriority, type IssueStatus, type SavedView 
 import { useAuth } from "../../../lib/auth.js";
 import { queryKeys } from "../../../lib/query-keys.js";
 import { useProjectEvents } from "../../../lib/useProjectEvents.js";
+import { formatDate } from "../../../lib/format.js";
+import { Checkbox } from "../../../components/ui/checkbox.js";
+import { Input } from "../../../components/ui/input.js";
+import { Label } from "../../../components/ui/label.js";
+import { Textarea } from "../../../components/ui/textarea.js";
+import { Button } from "../../../components/ui/button.js";
+import { Tabs, TabsList, TabsTrigger } from "../../../components/ui/tabs.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../../components/ui/tooltip.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select.js";
 
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -300,21 +309,26 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             {formError ? <ErrorState message={formError} /> : null}
             {(templatesQuery.data?.items ?? []).length > 0 ? (
               <div>
-                <label htmlFor="issue-template" className="mb-1 block text-sm font-medium">Start from template (optional)</label>
-                <select id="issue-template" value={selectedTemplateId} onChange={(e) => setSelectedTemplateId(e.target.value)} className={inputClass}>
-                  <option value="">Blank issue</option>
+                <Label htmlFor="issue-template" className="mb-1 block text-sm font-medium">Start from template (optional)</Label>
+                <Select value={selectedTemplateId || "__none__"} onValueChange={(v) => setSelectedTemplateId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="issue-template" className={inputClass}>
+                    <SelectValue placeholder="Blank issue" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Blank issue</SelectItem>
                   {(templatesQuery.data?.items ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                   ))}
-                </select>
+                  </SelectContent>
+                </Select>
                 {selectedTemplateId ? (
                   <p className="mt-1 text-xs text-stone-500">Title below overrides the template title when filled in.</p>
                 ) : null}
               </div>
             ) : null}
             <div>
-              <label htmlFor="issue-title" className="mb-1 block text-sm font-medium">Title</label>
-              <input id="issue-title" required value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} w-full`} />
+              <Label htmlFor="issue-title" className="mb-1 block text-sm font-medium">Title</Label>
+              <Input id="issue-title" required value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} w-full`} />
               {(similarQuery.data?.items ?? []).length > 0 ? (
                 <p className="mt-1 text-xs text-stone-500">
                   Similar:{" "}
@@ -330,43 +344,58 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               ) : null}
             </div>
             <div>
-              <label htmlFor="issue-description" className="mb-1 block text-sm font-medium">Description</label>
-              <textarea id="issue-description" value={description} onChange={(e) => setDescription(e.target.value)} className={`${inputClass} w-full`} rows={3} />
+              <Label htmlFor="issue-description" className="mb-1 block text-sm font-medium">Description</Label>
+              <Textarea id="issue-description" value={description} onChange={(e) => setDescription(e.target.value)} className={`${inputClass} w-full`} rows={3} />
             </div>
             <div>
-              <label htmlFor="issue-assignee" className="mb-1 block text-sm font-medium">Assignee</label>
-              <select id="issue-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputClass}>
-                <option value="">Unassigned</option>
+              <Label htmlFor="issue-assignee" className="mb-1 block text-sm font-medium">Assignee</Label>
+              <Select value={assigneeId || "__none__"} onValueChange={(v) => setAssigneeId((v === "__none__" ? "" : v))}>
+                <SelectTrigger id="issue-assignee" className={inputClass}>
+                  <SelectValue placeholder="Unassigned" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">Unassigned</SelectItem>
                 {(membersQuery.data?.items ?? [])
                   .filter((m) => ["owner", "maintainer", "member"].includes(m.role))
                   .map((m) => (
-                  <option key={m.userId} value={m.userId}>{memberLabel(m)}</option>
+                  <SelectItem key={m.userId} value={m.userId}>{memberLabel(m)}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="issue-priority" className="mb-1 block text-sm font-medium">Priority</label>
-              <select id="issue-priority" value={createPriority} onChange={(e) => setCreatePriority(e.target.value as IssuePriority)} className={inputClass}>
-                <option value="none">none</option>
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
-                <option value="urgent">urgent</option>
-              </select>
+              <Label htmlFor="issue-priority" className="mb-1 block text-sm font-medium">Priority</Label>
+              <Select value={createPriority} onValueChange={(v) => setCreatePriority(v as IssuePriority)}>
+                <SelectTrigger id="issue-priority" className={inputClass}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="none">none</SelectItem>
+                <SelectItem value="low">low</SelectItem>
+                <SelectItem value="medium">medium</SelectItem>
+                <SelectItem value="high">high</SelectItem>
+                <SelectItem value="urgent">urgent</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="issue-due" className="mb-1 block text-sm font-medium">Due date</label>
-              <input id="issue-due" type="datetime-local" value={createDue} onChange={(e) => setCreateDue(e.target.value)} className={inputClass} />
+              <Label htmlFor="issue-due" className="mb-1 block text-sm font-medium">Due date</Label>
+              <Input id="issue-due" type="datetime-local" value={createDue} onChange={(e) => setCreateDue(e.target.value)} className={inputClass} />
             </div>
             {(issueTypesQuery.data?.items ?? []).length > 0 ? (
               <div>
-                <label htmlFor="issue-type" className="mb-1 block text-sm font-medium">Issue type</label>
-                <select id="issue-type" value={createIssueTypeId} onChange={(e) => setCreateIssueTypeId(e.target.value)} className={inputClass}>
-                  <option value="">Untyped</option>
+                <Label htmlFor="issue-type" className="mb-1 block text-sm font-medium">Issue type</Label>
+                <Select value={createIssueTypeId || "__none__"} onValueChange={(v) => setCreateIssueTypeId((v === "__none__" ? "" : v))}>
+                  <SelectTrigger id="issue-type" className={inputClass}>
+                    <SelectValue placeholder="Untyped" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="__none__">Untyped</SelectItem>
                   {(issueTypesQuery.data?.items ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                   ))}
-                </select>
+                  </SelectContent>
+                </Select>
               </div>
             ) : null}
             {createFieldDefs.map((field) => (
@@ -383,13 +412,13 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                 <legend className="mb-1 text-sm font-medium">Labels</legend>
                 <div className="flex flex-wrap gap-2">
                   {projectLabels.map((label) => (
-                    <label key={label.id} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs" style={{ borderColor: label.color }}>
-                      <input
-                        type="checkbox"
+                    <Label key={label.id} className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs" style={{ borderColor: label.color }}>
+                      <Checkbox
+                        
                         checked={createLabelIds.includes(label.id)}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           setCreateLabelIds((prev) =>
-                            e.target.checked
+                            checked === true
                               ? [...prev, label.id]
                               : prev.filter((x) => x !== label.id),
                           )
@@ -397,14 +426,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                       />
                       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: label.color }} />
                       {label.name}
-                    </label>
+                    </Label>
                   ))}
                 </div>
               </fieldset>
             ) : null}
-            <button type="submit" disabled={createMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+            <Button type="submit" disabled={createMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
               {createMutation.isPending ? "Creating…" : "Create issue"}
-            </button>
+            </Button>
           </form>
           ) : myRole ? (
             <p className="mb-8 text-sm text-stone-500">
@@ -414,85 +443,105 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
           <div className="mb-4 flex flex-wrap gap-3">
             <div>
-              <label htmlFor="status-filter" className="sr-only">Status</label>
-              <select id="status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={inputClass}>
-                <option value="">All statuses</option>
-                <option value="open">open</option>
-                <option value="in_progress">in_progress</option>
-                <option value="done">done</option>
-              </select>
+              <Label htmlFor="status-filter" className="sr-only">Status</Label>
+              <Select value={statusFilter || "__none__"} onValueChange={(v) => setStatusFilter((v === "__none__" ? "" : v))}>
+                <SelectTrigger id="status-filter" className={inputClass}>
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">All statuses</SelectItem>
+                <SelectItem value="open">open</SelectItem>
+                <SelectItem value="in_progress">in_progress</SelectItem>
+                <SelectItem value="done">done</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="assignee-filter" className="sr-only">Filter by assignee</label>
-              <select id="assignee-filter" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} className={inputClass}>
-                <option value="">All assignees</option>
+              <Label htmlFor="assignee-filter" className="sr-only">Filter by assignee</Label>
+              <Select value={assigneeFilter || "__none__"} onValueChange={(v) => setAssigneeFilter((v === "__none__" ? "" : v))}>
+                <SelectTrigger id="assignee-filter" className={inputClass}>
+                  <SelectValue placeholder="All assignees" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">All assignees</SelectItem>
                 {(membersQuery.data?.items ?? []).map((m) => (
-                  <option key={m.userId} value={m.userId}>{memberLabel(m)}</option>
+                  <SelectItem key={m.userId} value={m.userId}>{memberLabel(m)}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="priority-filter" className="sr-only">Priority</label>
-              <select id="priority-filter" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className={inputClass}>
-                <option value="">All priorities</option>
-                <option value="urgent">urgent</option>
-                <option value="high">high</option>
-                <option value="medium">medium</option>
-                <option value="low">low</option>
-                <option value="none">none</option>
-              </select>
+              <Label htmlFor="priority-filter" className="sr-only">Priority</Label>
+              <Select value={priorityFilter || "__none__"} onValueChange={(v) => setPriorityFilter((v === "__none__" ? "" : v))}>
+                <SelectTrigger id="priority-filter" className={inputClass}>
+                  <SelectValue placeholder="All priorities" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">All priorities</SelectItem>
+                <SelectItem value="urgent">urgent</SelectItem>
+                <SelectItem value="high">high</SelectItem>
+                <SelectItem value="medium">medium</SelectItem>
+                <SelectItem value="low">low</SelectItem>
+                <SelectItem value="none">none</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="label-filter" className="sr-only">Label</label>
-              <select id="label-filter" value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)} className={inputClass}>
-                <option value="">All labels</option>
+              <Label htmlFor="label-filter" className="sr-only">Label</Label>
+              <Select value={labelFilter || "__none__"} onValueChange={(v) => setLabelFilter((v === "__none__" ? "" : v))}>
+                <SelectTrigger id="label-filter" className={inputClass}>
+                  <SelectValue placeholder="All labels" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* items */}<SelectItem value="__none__">All labels</SelectItem>
                 {projectLabels.map((label) => (
-                  <option key={label.id} value={label.id}>{label.name}</option>
+                  <SelectItem key={label.id} value={label.id}>{label.name}</SelectItem>
                 ))}
-              </select>
+                </SelectContent>
+              </Select>
             </div>
             <div className="min-w-48 flex-1">
-              <label htmlFor="search" className="sr-only">Search issues</label>
-              <input id="search" placeholder="Search issues…" value={search} onChange={(e) => setSearch(e.target.value)} className={`${inputClass} w-full`} />
+              <Label htmlFor="search" className="sr-only">Search issues</Label>
+              <Input id="search" placeholder="Search issues…" value={search} onChange={(e) => setSearch(e.target.value)} className={`${inputClass} w-full`} />
             </div>
           </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="View mode" className="flex overflow-hidden rounded-md border border-stone-300 dark:border-stone-700">
-              {(["list", "board", "table", "calendar", "timeline"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={viewMode === mode}
-                  onClick={() => setViewMode(mode)}
-                  className={`px-3 py-1.5 text-sm font-medium capitalize ${
-                    viewMode === mode
-                      ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
-                      : "bg-white dark:bg-stone-900"
-                  }`}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              value={viewMode}
+              onValueChange={(v) => setViewMode(v as typeof viewMode)}
+              aria-label="View mode"
+            >
+              <TabsList className="h-auto rounded-md border border-stone-300 bg-white p-0 dark:border-stone-700 dark:bg-stone-900">
+                {(["list", "board", "table", "calendar", "timeline"] as const).map((mode) => (
+                  <TabsTrigger
+                    key={mode}
+                    value={mode}
+                    className="rounded-none px-3 py-1.5 capitalize first:rounded-l-md last:rounded-r-md data-[state=active]:bg-stone-900 data-[state=active]:text-white dark:data-[state=active]:bg-stone-100 dark:data-[state=active]:text-stone-900"
+                  >
+                    {mode}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
             {(viewsQuery.data?.items ?? []).map((view) => (
               <span
                 key={view.id}
                 className="inline-flex items-center gap-1 rounded-full border border-stone-300 px-2 py-1 text-xs dark:border-stone-700"
               >
-                <button type="button" onClick={() => applyView(view)} className="font-medium hover:underline">
+                <Button type="button" onClick={() => applyView(view)} className="font-medium hover:underline">
                   {view.name}
                   {view.shared ? " · shared" : ""}
-                </button>
+                </Button>
                 {view.userId === user?.id ? (
-                  <button
+                  <Button
                     type="button"
                     aria-label={`Delete view ${view.name}`}
                     onClick={() => deleteViewMutation.mutate(view.id)}
                     className="font-bold text-stone-400 hover:text-red-600"
                   >
                     ×
-                  </button>
+                  </Button>
                 ) : null}
               </span>
             ))}
@@ -503,23 +552,23 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                 if (viewName.trim()) saveViewMutation.mutate();
               }}
             >
-              <label htmlFor="view-name" className="sr-only">New view name</label>
-              <input
+              <Label htmlFor="view-name" className="sr-only">New view name</Label>
+              <Input
                 id="view-name"
                 value={viewName}
                 onChange={(e) => setViewName(e.target.value)}
                 placeholder="Save current filters as…"
                 className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
-              <button
+              <Button
                 type="submit"
                 disabled={!viewName.trim() || saveViewMutation.isPending}
                 className="rounded-md border border-stone-300 px-2 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-stone-700"
               >
                 Save view
-              </button>
+              </Button>
             </form>
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setAssigneeFilter(user?.id ?? "");
@@ -528,7 +577,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               className="rounded-md border border-stone-300 px-2 py-1.5 text-sm font-medium dark:border-stone-700"
             >
               Standup (my board)
-            </button>
+            </Button>
           </div>
 
           <div className="mb-6 grid gap-4 md:grid-cols-2">
@@ -542,14 +591,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                     <li key={cycle.id} className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{cycle.name}</span>
                       <span className="text-xs text-stone-500">
-                        {new Date(cycle.startDate).toLocaleDateString()} – {new Date(cycle.endDate).toLocaleDateString()}
+                        {formatDate(cycle.startDate)} – {formatDate(cycle.endDate)}
                         {cycle.completedAt ? " · completed" : ""}
                         {cycle.progress ? ` · ${cycle.progress.byStatus.done}/${cycle.progress.total} done (${cycle.progress.percentDone}%)` : ""}
                       </span>
                       {canManagePlanning && !cycle.completedAt ? (
                         <>
-                          <button type="button" disabled={completeCycleMutation.isPending} onClick={() => completeCycleMutation.mutate(cycle.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Complete</button>
-                          <button type="button" disabled={deleteCycleMutation.isPending} onClick={() => deleteCycleMutation.mutate(cycle.id)} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                          <Button size="sm" type="button" disabled={completeCycleMutation.isPending} onClick={() => completeCycleMutation.mutate(cycle.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Complete</Button>
+                          <Button size="sm" type="button" disabled={deleteCycleMutation.isPending} onClick={() => deleteCycleMutation.mutate(cycle.id)} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">Delete</Button>
                         </>
                       ) : null}
                     </li>
@@ -564,15 +613,15 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                     if (cycleName.trim() && cycleStart && cycleEnd) createCycleMutation.mutate();
                   }}
                 >
-                  <label htmlFor="cycle-name" className="sr-only">Cycle name</label>
-                  <input id="cycle-name" required value={cycleName} onChange={(e) => setCycleName(e.target.value)} placeholder="Sprint 1" className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
-                  <label htmlFor="cycle-start" className="sr-only">Start date</label>
-                  <input id="cycle-start" required type="date" value={cycleStart} onChange={(e) => setCycleStart(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
-                  <label htmlFor="cycle-end" className="sr-only">End date</label>
-                  <input id="cycle-end" required type="date" value={cycleEnd} onChange={(e) => setCycleEnd(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
-                  <button type="submit" disabled={createCycleMutation.isPending} className="rounded-md bg-stone-900 px-2 py-1.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900">
+                  <Label htmlFor="cycle-name" className="sr-only">Cycle name</Label>
+                  <Input id="cycle-name" required value={cycleName} onChange={(e) => setCycleName(e.target.value)} placeholder="Sprint 1" className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
+                  <Label htmlFor="cycle-start" className="sr-only">Start date</Label>
+                  <Input id="cycle-start" required type="date" value={cycleStart} onChange={(e) => setCycleStart(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
+                  <Label htmlFor="cycle-end" className="sr-only">End date</Label>
+                  <Input id="cycle-end" required type="date" value={cycleEnd} onChange={(e) => setCycleEnd(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
+                  <Button type="submit" disabled={createCycleMutation.isPending} className="rounded-md bg-stone-900 px-2 py-1.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900">
                     Create cycle
-                  </button>
+                  </Button>
                 </form>
               ) : null}
             </section>
@@ -586,14 +635,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                     <li key={milestone.id} className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{milestone.name}</span>
                       <span className="text-xs text-stone-500">
-                        {milestone.dueDate ? `due ${new Date(milestone.dueDate).toLocaleDateString()} · ` : ""}
+                        {milestone.dueDate ? `due ${formatDate(milestone.dueDate)} · ` : ""}
                         {milestone.completedAt ? "completed" : ""}
                         {milestone.progress ? `${milestone.progress.byStatus.done}/${milestone.progress.total} done (${milestone.progress.percentDone}%)` : ""}
                       </span>
                       {canManagePlanning && !milestone.completedAt ? (
                         <>
-                          <button type="button" disabled={completeMilestoneMutation.isPending} onClick={() => completeMilestoneMutation.mutate(milestone.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Complete</button>
-                          <button type="button" disabled={deleteMilestoneMutation.isPending} onClick={() => deleteMilestoneMutation.mutate(milestone.id)} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                          <Button size="sm" type="button" disabled={completeMilestoneMutation.isPending} onClick={() => completeMilestoneMutation.mutate(milestone.id)} className="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Complete</Button>
+                          <Button size="sm" type="button" disabled={deleteMilestoneMutation.isPending} onClick={() => deleteMilestoneMutation.mutate(milestone.id)} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">Delete</Button>
                         </>
                       ) : null}
                     </li>
@@ -608,13 +657,13 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                     if (milestoneName.trim()) createMilestoneMutation.mutate();
                   }}
                 >
-                  <label htmlFor="milestone-name" className="sr-only">Milestone name</label>
-                  <input id="milestone-name" required value={milestoneName} onChange={(e) => setMilestoneName(e.target.value)} placeholder="v1.0 launch" className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
-                  <label htmlFor="milestone-due" className="sr-only">Due date (optional)</label>
-                  <input id="milestone-due" type="date" value={milestoneDue} onChange={(e) => setMilestoneDue(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
-                  <button type="submit" disabled={createMilestoneMutation.isPending} className="rounded-md bg-stone-900 px-2 py-1.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900">
+                  <Label htmlFor="milestone-name" className="sr-only">Milestone name</Label>
+                  <Input id="milestone-name" required value={milestoneName} onChange={(e) => setMilestoneName(e.target.value)} placeholder="v1.0 launch" className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
+                  <Label htmlFor="milestone-due" className="sr-only">Due date (optional)</Label>
+                  <Input id="milestone-due" type="date" value={milestoneDue} onChange={(e) => setMilestoneDue(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900" />
+                  <Button type="submit" disabled={createMilestoneMutation.isPending} className="rounded-md bg-stone-900 px-2 py-1.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900">
                     Create milestone
-                  </button>
+                  </Button>
                 </form>
               ) : null}
             </section>
@@ -666,7 +715,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                         ] as const
                       ).map(([key, label]) => (
                         <th key={key} className="relative px-3 py-2" style={key === "title" ? { width: titleColWidth } : undefined}>
-                          <button
+                          <Button
                             type="button"
                             onClick={() =>
                               setTableSort((prev) =>
@@ -677,22 +726,46 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                           >
                             {label}
                             {tableSort.key === key ? (tableSort.dir === 1 ? " ↑" : " ↓") : ""}
-                          </button>
+                          </Button>
                           {key === "title" ? (
                             <span
                               role="separator"
+                              aria-orientation="vertical"
                               aria-label="Resize title column"
-                              className="absolute right-0 top-0 h-full w-2 cursor-col-resize"
+                              aria-valuemin={140}
+                              aria-valuemax={1200}
+                              aria-valuenow={titleColWidth}
+                              tabIndex={0}
+                              className="absolute right-0 top-0 h-full w-2 cursor-col-resize focus-visible:outline-2 focus-visible:outline-stone-500"
+                              onKeyDown={(event) => {
+                                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                                event.preventDefault();
+                                const dir = document.documentElement.dir === "rtl" ? -1 : 1;
+                                const delta = (event.key === "ArrowRight" ? 16 : -16) * dir;
+                                setTitleColWidth((prev) => {
+                                  const next = Math.min(1200, Math.max(140, prev + delta));
+                                  try {
+                                    localStorage.setItem("dp-table-title-w", String(next));
+                                  } catch {
+                                    // storage unavailable; width still applies this session
+                                  }
+                                  return next;
+                                });
+                              }}
                               onMouseDown={(event) => {
                                 event.preventDefault();
                                 const startX = event.clientX;
                                 const startW = titleColWidth;
-                                const onMove = (move: MouseEvent) => setTitleColWidth(Math.max(140, startW + move.clientX - startX));
+                                let latestW = startW;
+                                const onMove = (move: MouseEvent) => {
+                                  latestW = Math.min(1200, Math.max(140, startW + move.clientX - startX));
+                                  setTitleColWidth(latestW);
+                                };
                                 const onUp = () => {
                                   window.removeEventListener("mousemove", onMove);
                                   window.removeEventListener("mouseup", onUp);
                                   try {
-                                    localStorage.setItem("dp-table-title-w", String(titleColWidth));
+                                    localStorage.setItem("dp-table-title-w", String(latestW));
                                   } catch {
                                     // storage unavailable; width still applies this session
                                   }
@@ -727,7 +800,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                               ? ((membersQuery.data?.items ?? []).find((m) => m.userId === issue.assigneeId)?.user?.name ?? "—")
                               : "—"}
                           </td>
-                          <td className="px-3 py-2">{issue.dueDate ? new Date(issue.dueDate).toLocaleDateString() : "—"}</td>
+                          <td className="px-3 py-2">{issue.dueDate ? formatDate(issue.dueDate) : "—"}</td>
                         </tr>
                       ))}
                   </tbody>
@@ -743,7 +816,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                   .sort()
                   .map((day) => (
                     <section key={day}>
-                      <h3 className="mb-1 text-sm font-semibold">{day === "No due date" ? day : new Date(day).toLocaleDateString()}</h3>
+                      <h3 className="mb-1 text-sm font-semibold">{day === "No due date" ? day : formatDate(day)}</h3>
                       <ul className="space-y-1.5">
                         {issues
                           .filter((i) => (i.dueDate ? i.dueDate.slice(0, 10) : "No due date") === day)
@@ -779,11 +852,18 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                           {issue.key ?? `#${issue.number}`} {issue.title}
                         </Link>
                         <div className="relative h-4 flex-1 rounded bg-stone-100 dark:bg-stone-800">
-                          <div
-                            className="absolute top-1 h-2 rounded bg-stone-500 dark:bg-stone-300"
-                            style={{ left: `${start}%`, width: `${Math.max(1.5, end - start)}%` }}
-                            title={`${new Date(issue.createdAt).toLocaleDateString()}${issue.dueDate ? ` → ${new Date(issue.dueDate).toLocaleDateString()}` : ""}`}
-                          />
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div
+                                className="absolute top-1 h-2 rounded bg-stone-500 dark:bg-stone-300"
+                                style={{ left: `${start}%`, width: `${Math.max(1.5, end - start)}%` }}
+                              />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {formatDate(issue.createdAt)}
+                              {issue.dueDate ? ` → ${formatDate(issue.dueDate)}` : ""}
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                         <span className="w-24 shrink-0 text-right text-xs text-stone-500">{issue.status}</span>
                       </div>
@@ -815,14 +895,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             </ul>
           )}
           {issuesQuery.hasNextPage ? (
-            <button
+            <Button
               type="button"
               disabled={issuesQuery.isFetchingNextPage}
               onClick={() => void issuesQuery.fetchNextPage()}
               className="mt-4 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
             >
               {issuesQuery.isFetchingNextPage ? "Loading more…" : "Load more issues"}
-            </button>
+            </Button>
           ) : null}
         </>
       )}

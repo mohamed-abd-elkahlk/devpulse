@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Issue } from "../lib/api.js";
 import { Avatar } from "./Avatar.js";
+import { formatDate } from "../lib/format.js";
 
 const PRIORITY_CLASSES: Record<Issue["priority"], string> = {
   none: "",
@@ -64,7 +65,7 @@ export function IssueItem({
         <span
           className={`shrink-0 text-xs ${new Date(issue.dueDate) < new Date() ? "font-semibold text-red-600 dark:text-red-400" : "text-stone-500"}`}
         >
-          Due {new Date(issue.dueDate).toLocaleDateString()}
+          Due {formatDate(issue.dueDate)}
         </span>
       ) : null}
       {assigneeLabel ? <Avatar label={assigneeLabel} size="sm" /> : null}

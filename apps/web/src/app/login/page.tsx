@@ -1,85 +1,114 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { ErrorState } from "../../components/states.js";
-import { api, API_URL } from "../../lib/api.js";
-import { useI18n } from "../../lib/i18n.js";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+import { ErrorState, errorMessage } from "../../components/states.js";
+import { Button } from "../../components/ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../components/ui/field.js";
+import { Input } from "../../components/ui/input.js";
+import { API_URL, api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.js";
-import { errorMessage } from "../../components/states.js";
+import { useI18n } from "../../lib/i18n.js";
+
+const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+const otpSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code"),
+});
+
+type LoginValues = z.infer<typeof loginSchema>;
+type OtpValues = z.infer<typeof otpSchema>;
 
 export default function LoginPage() {
   const { user, ready, login, loginWithOtp } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [otpBusy, setOtpBusy] = useState(false);
+
+  const loginForm = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  const otpForm = useForm<OtpValues>({
+    resolver: zodResolver(otpSchema),
+    defaultValues: { code: "" },
+  });
+  const watchedEmail = loginForm.watch("email");
 
   const onRequestOtp = async () => {
-    setBusy(true);
     setError(null);
     try {
-      await api.requestOtp(email);
+      await api.requestOtp(loginForm.getValues("email"));
       setOtpSent(true);
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
-      setBusy(false);
     }
   };
 
-  const onVerifyOtp = async (event: FormEvent) => {
-    event.preventDefault();
-    setOtpBusy(true);
+  const onVerifyOtp = otpForm.handleSubmit(async (values) => {
     setError(null);
     try {
-      await loginWithOtp(email, otpCode.trim());
+      await loginWithOtp(loginForm.getValues("email"), values.code);
       router.push("/");
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
-      setOtpBusy(false);
     }
-  };
+  });
 
   useEffect(() => {
     if (ready && user) router.replace("/");
   }, [ready, user, router]);
 
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
+  const onSubmit = loginForm.handleSubmit(async (values) => {
     setError(null);
     try {
-      await login(email, password);
+      await login(values.email, values.password);
       router.push("/");
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
-      setBusy(false);
     }
-  };
+  });
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-sm space-y-4">
+    <form onSubmit={onSubmit} className="mx-auto max-w-sm space-y-4" noValidate>
       <h1 className="text-2xl font-bold">{t("loginTitle")}</h1>
       {error ? <ErrorState message={error} /> : null}
-      <div>
-        <label htmlFor="email" className="mb-1 block text-sm font-medium">{t("email")}</label>
-        <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
-      </div>
-      <div>
-        <label htmlFor="password" className="mb-1 block text-sm font-medium">{t("password")}</label>
-        <input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
-      </div>
-      <button type="submit" disabled={busy} className="w-full rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 font-medium text-white dark:text-stone-900 disabled:opacity-50">
-        {busy ? t("loggingIn") : t("logIn")}
-      </button>
+      <Field>
+        <FieldLabel htmlFor="email">{t("email")}</FieldLabel>
+        <Controller
+          name="email"
+          control={loginForm.control}
+          render={({ field, fieldState }) => (
+            <>
+              <Input id="email" type="email" autoComplete="email" {...field} />
+              <FieldError errors={[fieldState.error]} />
+            </>
+          )}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="password">{t("password")}</FieldLabel>
+        <Controller
+          name="password"
+          control={loginForm.control}
+          render={({ field, fieldState }) => (
+            <>
+              <Input id="password" type="password" autoComplete="current-password" {...field} />
+              <FieldError errors={[fieldState.error]} />
+            </>
+          )}
+        />
+      </Field>
+      <Button type="submit" disabled={loginForm.formState.isSubmitting} className="w-full">
+        {loginForm.formState.isSubmitting ? t("loggingIn") : t("logIn")}
+      </Button>
 
       <div className="border-t border-stone-200 pt-4 dark:border-stone-800">
         <p className="mb-2 text-sm font-medium">{t("continueWith")}</p>
@@ -99,38 +128,36 @@ export default function LoginPage() {
         </div>
         <p className="mt-3 text-sm font-medium">{t("emailCodeLogin")}</p>
         {otpSent ? (
-          <form onSubmit={onVerifyOtp} className="mt-2 flex gap-2">
+          <form onSubmit={onVerifyOtp} className="mt-2 flex gap-2" noValidate>
             <div className="flex-1">
-              <label htmlFor="otp-code" className="sr-only">6-digit code</label>
-              <input
-                id="otp-code"
-                required
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="123456"
-                className="w-full rounded-md border border-stone-300 px-3 py-2"
-              />
+              <Field>
+                <FieldLabel htmlFor="otp-code" className="sr-only">6-digit code</FieldLabel>
+                <Controller
+                  name="code"
+                  control={otpForm.control}
+                  render={({ field, fieldState }) => (
+                    <>
+                      <Input id="otp-code" inputMode="numeric" maxLength={6} placeholder="123456" {...field} />
+                      <FieldError errors={[fieldState.error]} />
+                    </>
+                  )}
+                />
+              </Field>
             </div>
-            <button
-              type="submit"
-              disabled={otpBusy}
-              className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 font-medium text-white dark:text-stone-900 disabled:opacity-50"
-            >
-              {otpBusy ? t("verifying") : t("verify")}
-            </button>
+            <Button type="submit" disabled={otpForm.formState.isSubmitting}>
+              {otpForm.formState.isSubmitting ? t("verifying") : t("verify")}
+            </Button>
           </form>
         ) : (
-          <button
+          <Button
             type="button"
-            disabled={busy || !email.includes("@")}
+            variant="outline"
+            disabled={loginForm.formState.isSubmitting || !watchedEmail.includes("@")}
             onClick={onRequestOtp}
-            className="mt-1 w-full rounded-md border border-stone-300 px-4 py-2 font-medium disabled:opacity-50 dark:border-stone-700"
+            className="mt-1 w-full"
           >
             {t("emailMeCode")}
-          </button>
+          </Button>
         )}
       </div>
     </form>

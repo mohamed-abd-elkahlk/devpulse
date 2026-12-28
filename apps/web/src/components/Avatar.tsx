@@ -1,3 +1,5 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.js";
+
 const PALETTE = [
   "bg-rose-200 text-rose-900",
   "bg-amber-200 text-amber-900",
@@ -39,20 +41,24 @@ export function Avatar({
   const dimension = size === "sm" ? "h-6 w-6 text-[10px]" : "h-8 w-8 text-xs";
   return (
     <span className="relative inline-flex shrink-0" data-online={online}>
-      <span
-        aria-hidden="true"
-        title={label}
-        className={`relative inline-flex items-center justify-center overflow-hidden rounded-full font-semibold ${dimension} ${avatarColorClass(label)}`}
-      >
-        {src ? (
-          // Authenticated avatar endpoint: plain img (no next/image optimization
-          // for private API-hosted images).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        ) : (
-          avatarInitials(label)
-        )}
-      </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            aria-hidden="true"
+            className={`relative inline-flex items-center justify-center overflow-hidden rounded-full font-semibold ${dimension} ${avatarColorClass(label)}`}
+          >
+            {src ? (
+              // Authenticated avatar endpoint: plain img (no next/image optimization
+              // for private API-hosted images).
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              avatarInitials(label)
+            )}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
       {online !== undefined ? (
         <span
           aria-hidden="true"

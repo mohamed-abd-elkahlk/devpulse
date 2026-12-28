@@ -15,6 +15,30 @@ describe("API security surface", () => {
     await app.close();
   });
 
+  it("CORS preflight allows PATCH/PUT/DELETE (browser mutations)", async () => {
+    // Regression: @fastify/cors defaults to GET,HEAD,POST — browser PATCH
+    // calls died at preflight with TypeError "Failed to fetch".
+    const ctx = await makeTestApp();
+    try {
+      for (const method of ["PATCH", "PUT", "DELETE"]) {
+        const res = await ctx.app.inject({
+          method: "OPTIONS",
+          url: "/api/v1/issues/3b3a1e0a-5674-484e-8348-ffc9b44a0bd8",
+          headers: {
+            origin: "http://localhost:3000",
+            "access-control-request-method": method,
+            "access-control-request-headers": "content-type,authorization",
+          },
+        });
+        expect(res.statusCode).toBe(204);
+        expect(res.headers["access-control-allow-origin"]).toBe("http://localhost:3000");
+        expect(String(res.headers["access-control-allow-methods"])).toContain(method);
+      }
+    } finally {
+      await ctx.close();
+    }
+  });
+
   it("sets Cache-Control: no-store on API responses", async () => {
     const ctx = await makeTestApp();
     try {

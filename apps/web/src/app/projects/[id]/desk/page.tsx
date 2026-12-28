@@ -7,6 +7,9 @@ import { RequireAuth } from "../../../../components/RequireAuth.js";
 import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../../components/ui/table.js";
 import { api } from "../../../../lib/api.js";
+import { formatDateTime } from "../../../../lib/format.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
 
 export default function DeskQueuePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -29,18 +32,18 @@ export default function DeskQueuePage({ params }: { params: Promise<{ id: string
         <h1 className="text-2xl font-bold">Service desk queue</h1>
         <span className="text-sm text-stone-500">Portal: /portal/{deskQuery.data?.slug ?? "…"}</span>
         <div className="ml-auto">
-          <label htmlFor="desk-status" className="sr-only">Status filter</label>
-          <select
-            id="desk-status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
-          >
-            <option value="">All statuses</option>
-            <option value="open">open</option>
-            <option value="in_progress">in_progress</option>
-            <option value="done">done</option>
-          </select>
+          <Label htmlFor="desk-status" className="sr-only">Status filter</Label>
+          <Select value={statusFilter || "__none__"} onValueChange={(v) => setStatusFilter((v === "__none__" ? "" : v))}>
+            <SelectTrigger id="desk-status" className="rounded-md border border-stone-300 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">All statuses</SelectItem>
+            <SelectItem value="open">open</SelectItem>
+            <SelectItem value="in_progress">in_progress</SelectItem>
+            <SelectItem value="done">done</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -81,7 +84,7 @@ export default function DeskQueuePage({ params }: { params: Promise<{ id: string
                 <TableCell>
                   {t.slaDueAt ? (
                     <span className={t.slaBreached ? "font-semibold text-red-600" : undefined}>
-                      {new Date(t.slaDueAt).toLocaleString()}
+                      {formatDateTime(t.slaDueAt)}
                       {t.slaBreached ? " · breached" : ""}
                       {t.responded ? " · responded" : ""}
                     </span>

@@ -7,6 +7,9 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { RequireAuth } from "../../components/RequireAuth.js";
 import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../components/states.js";
 import { api } from "../../lib/api.js";
+import { Input } from "../../components/ui/input.js";
+import { Label } from "../../components/ui/label.js";
+import { Button } from "../../components/ui/button.js";
 
 function SearchInner() {
   const router = useRouter();
@@ -39,21 +42,21 @@ function SearchInner() {
     <RequireAuth>
       <h1 className="mb-4 text-2xl font-bold">Search</h1>
       <form onSubmit={onSubmit} className="mb-3 flex max-w-xl gap-2">
-        <label htmlFor="global-search" className="sr-only">Search issues and pages</label>
-        <input
+        <Label htmlFor="global-search" className="sr-only">Search issues and pages</Label>
+        <Input
           id="global-search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Text plus filters: status:open priority:high assignee:me label:bug type:Bug after:2026-01-01"
           className="flex-1 rounded-md border border-stone-300 px-3 py-2 dark:border-stone-700 dark:bg-stone-900"
         />
-        <button
+        <Button
           type="submit"
           disabled={q.trim().length < 2}
           className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900"
         >
           Search
-        </button>
+        </Button>
       </form>
       <p className="mb-6 text-xs text-stone-500">
         Autocomplete: {(autocompleteQuery.data?.fields ?? []).join(", ")} · statuses:{" "}

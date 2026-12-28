@@ -3,44 +3,29 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { use, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { RequireAuth } from "../../../../components/RequireAuth.js";
 import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../../components/ui/table.js";
 import { api, memberLabel, type ReportOverview, type ReportPivotRow } from "../../../../lib/api.js";
 import { queryKeys } from "../../../../lib/query-keys.js";
+import { formatDate } from "../../../../lib/format.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
 
-function Bar({ label, value, max, suffix }: { label: string; value: number; max: number; suffix?: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="w-28 shrink-0 text-stone-500">{label}</span>
-      <span className="h-3 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
-        <span className="block h-full bg-stone-700 dark:bg-stone-300" style={{ width: `${pct}%` }} />
-      </span>
-      <span className="w-16 shrink-0 text-right font-medium">
-        {value}
-        {suffix ? ` ${suffix}` : ""}
-      </span>
-    </div>
-  );
-}
-
-function Sparkline({ points, ideal }: { points: number[]; ideal?: number[] }) {
-  const max = Math.max(1, ...points, ...(ideal ?? []));
-  const w = 560;
-  const h = 120;
-  const x = (i: number) => (points.length <= 1 ? 0 : (i / (points.length - 1)) * w);
-  const y = (v: number) => h - (v / max) * (h - 8) - 4;
-  const line = points.map((p, i) => `${x(i)},${y(p)}`).join(" ");
-  const idealLine = ideal?.map((p, i) => `${x(i)},${y(p)}`).join(" ");
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Remaining issues over time">
-      {idealLine ? (
-        <polyline points={idealLine} fill="none" strokeWidth="1.5" strokeDasharray="4 3" className="stroke-stone-400" />
-      ) : null}
-      <polyline points={line} fill="none" strokeWidth="2" className="stroke-stone-800 dark:stroke-stone-100" />
-    </svg>
-  );
-}
+const FLOW_COLORS = { open: "#a8a29e", in_progress: "#78716c", done: "#10b981" } as const;
 
 function PivotTable({
   title,
@@ -57,28 +42,28 @@ function PivotTable({
       {rows.length === 0 ? (
         <p className="text-sm text-stone-500">No data.</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-stone-500">
-            <tr>
-              <th className="py-1 pr-2">Key</th>
-              <th className="py-1 pr-2">Open</th>
-              <th className="py-1 pr-2">In progress</th>
-              <th className="py-1 pr-2">Done</th>
-              <th className="py-1">Total</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Key</TableHead>
+              <TableHead>Open</TableHead>
+              <TableHead>In progress</TableHead>
+              <TableHead>Done</TableHead>
+              <TableHead>Total</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((row) => (
-              <tr key={String(row.key)} className="border-t border-stone-100 dark:border-stone-800">
-                <td className="py-1 pr-2 font-medium">{labelFor(row.key)}</td>
-                <td className="py-1 pr-2">{row.open}</td>
-                <td className="py-1 pr-2">{row.in_progress}</td>
-                <td className="py-1 pr-2">{row.done}</td>
-                <td className="py-1">{row.total}</td>
-              </tr>
+              <TableRow key={String(row.key)}>
+                <TableCell className="font-medium">{labelFor(row.key)}</TableCell>
+                <TableCell>{row.open}</TableCell>
+                <TableCell>{row.in_progress}</TableCell>
+                <TableCell>{row.done}</TableCell>
+                <TableCell>{row.total}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </section>
   );
@@ -130,22 +115,32 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
       <div className="mb-4 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Reports</h1>
         <div>
-          <label htmlFor="report-cycle" className="sr-only">Cycle scope</label>
-          <select id="report-cycle" value={cycleId} onChange={(e) => setCycleId(e.target.value)} className={inputClass}>
-            <option value="">All cycles</option>
+          <Label htmlFor="report-cycle" className="sr-only">Cycle scope</Label>
+          <Select value={cycleId || "__none__"} onValueChange={(v) => setCycleId((v === "__none__" ? "" : v))}>
+            <SelectTrigger id="report-cycle" className={inputClass}>
+              <SelectValue placeholder="All cycles" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">All cycles</SelectItem>
             {(cyclesQuery.data?.items ?? []).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
-          </select>
+            </SelectContent>
+          </Select>
         </div>
         <div>
-          <label htmlFor="report-milestone" className="sr-only">Milestone scope</label>
-          <select id="report-milestone" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)} className={inputClass}>
-            <option value="">All milestones</option>
+          <Label htmlFor="report-milestone" className="sr-only">Milestone scope</Label>
+          <Select value={milestoneId || "__none__"} onValueChange={(v) => setMilestoneId((v === "__none__" ? "" : v))}>
+            <SelectTrigger id="report-milestone" className={inputClass}>
+              <SelectValue placeholder="All milestones" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* items */}<SelectItem value="__none__">All milestones</SelectItem>
             {(milestonesQuery.data?.items ?? []).map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
+              <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
             ))}
-          </select>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -159,11 +154,27 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="rounded-lg border border-stone-200 p-3 dark:border-stone-800">
             <h2 className="mb-2 text-sm font-semibold">Status distribution</h2>
-            <div className="space-y-1.5">
-              <Bar label="Open" value={report.byStatus.open} max={report.total} />
-              <Bar label="In progress" value={report.byStatus.in_progress} max={report.total} />
-              <Bar label="Done" value={report.byStatus.done} max={report.total} />
-            </div>
+            <ResponsiveContainer width="100%" height={140}>
+              <BarChart
+                layout="vertical"
+                data={[
+                  { name: "Open", value: report.byStatus.open },
+                  { name: "In progress", value: report.byStatus.in_progress },
+                  { name: "Done", value: report.byStatus.done },
+                ]}
+                margin={{ top: 0, right: 12, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid horizontal={false} stroke="#e7e5e4" />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                <YAxis type="category" dataKey="name" width={84} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: "transparent" }} />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={18}>
+                  <Cell fill={FLOW_COLORS.open} />
+                  <Cell fill={FLOW_COLORS.in_progress} />
+                  <Cell fill={FLOW_COLORS.done} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
             <p className="mt-2 text-sm text-stone-500">
               {report.total} issues · {report.percentDone}% done · estimates:{" "}
               {report.estimateByStatus.open} open / {report.estimateByStatus.in_progress} in progress /{" "}
@@ -207,10 +218,24 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
             <h2 className="mb-2 text-sm font-semibold">
               Burndown <span className="font-normal text-stone-500">(solid = remaining, dashed = ideal)</span>
             </h2>
-            <Sparkline
-              points={report.burndown.map((p) => p.remaining)}
-              ideal={report.burndown.map((p) => p.ideal)}
-            />
+            <ResponsiveContainer width="100%" height={220}>
+              <LineChart
+                data={report.burndown.map((p) => ({
+                  label: formatDate(p.date),
+                  remaining: p.remaining,
+                  ideal: p.ideal,
+                }))}
+                margin={{ top: 4, right: 12, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid stroke="#e7e5e4" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={32} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="remaining" name="Remaining" stroke="#44403c" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="ideal" name="Ideal" stroke={FLOW_COLORS.open} strokeDasharray="4 3" dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
           </section>
 
           <PivotTable title="Workload by assignee" rows={report.workload} labelFor={memberName} />
@@ -276,25 +301,26 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
 
           <section className="rounded-lg border border-stone-200 p-3 dark:border-stone-800 lg:col-span-2">
             <h2 className="mb-2 text-sm font-semibold">Cumulative flow (30d)</h2>
-            <div className="space-y-1">
-              {report.cumulativeFlow.slice(-14).map((day) => {
-                const totalDay = day.open + day.in_progress + day.done;
-                const pct = (n: number) => (totalDay === 0 ? 0 : Math.round((n / totalDay) * 100));
-                return (
-                  <div key={day.date} className="flex items-center gap-2 text-xs">
-                    <span className="w-24 shrink-0 text-stone-500">{new Date(day.date).toLocaleDateString()}</span>
-                    <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
-                      <span className="bg-stone-300 dark:bg-stone-600" style={{ width: `${pct(day.open)}%` }} />
-                      <span className="bg-stone-500 dark:bg-stone-400" style={{ width: `${pct(day.in_progress)}%` }} />
-                      <span className="bg-emerald-500" style={{ width: `${pct(day.done)}%` }} />
-                    </span>
-                    <span className="w-40 shrink-0 text-stone-500">
-                      {day.open} open · {day.in_progress} doing · {day.done} done
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart
+                data={report.cumulativeFlow.slice(-14).map((day) => ({
+                  label: formatDate(day.date),
+                  open: day.open,
+                  in_progress: day.in_progress,
+                  done: day.done,
+                }))}
+                margin={{ top: 4, right: 12, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid stroke="#e7e5e4" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={24} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="open" name="Open" stackId="flow" fill={FLOW_COLORS.open} />
+                <Bar dataKey="in_progress" name="In progress" stackId="flow" fill={FLOW_COLORS.in_progress} />
+                <Bar dataKey="done" name="Done" stackId="flow" fill={FLOW_COLORS.done} radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </section>
         </div>
       )}

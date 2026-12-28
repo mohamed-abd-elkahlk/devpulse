@@ -9,6 +9,12 @@ import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../
 import { api, memberLabel, PROJECT_ROLE_RANK, PROJECT_ROLES, type ProjectRole, type UserStatus } from "../../../../lib/api.js";
 import { useAuth } from "../../../../lib/auth.js";
 import { queryKeys } from "../../../../lib/query-keys.js";
+import { formatDate, formatDateTime } from "../../../../lib/format.js";
+import { Checkbox } from "../../../../components/ui/checkbox.js";
+import { Input } from "../../../../components/ui/input.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Button } from "../../../../components/ui/button.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
 
 const ROLE_RANK = PROJECT_ROLE_RANK;
 const ALL_ROLES: ProjectRole[] = [...PROJECT_ROLES];
@@ -186,16 +192,16 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
         <h2 className="mb-3 font-semibold">Your profile</h2>
         <form onSubmit={onSaveProfile} className="space-y-3">
           <div>
-            <label htmlFor="profile-name" className="mb-1 block text-sm font-medium">Name</label>
-            <input id="profile-name" required value={profileName} onChange={(e) => setProfileName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+            <Label htmlFor="profile-name" className="mb-1 block text-sm font-medium">Name</Label>
+            <Input id="profile-name" required value={profileName} onChange={(e) => setProfileName(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
           </div>
           <div>
-            <label htmlFor="profile-title" className="mb-1 block text-sm font-medium">Title (optional)</label>
-            <input id="profile-title" value={profileTitle} onChange={(e) => setProfileTitle(e.target.value)} placeholder="e.g. Backend Engineer" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+            <Label htmlFor="profile-title" className="mb-1 block text-sm font-medium">Title (optional)</Label>
+            <Input id="profile-title" value={profileTitle} onChange={(e) => setProfileTitle(e.target.value)} placeholder="e.g. Backend Engineer" className="w-full rounded-md border border-stone-300 px-3 py-2" />
           </div>
           <div>
-            <label htmlFor="profile-timezone" className="mb-1 block text-sm font-medium">Timezone</label>
-            <input id="profile-timezone" required list="common-timezones" value={profileTimezone} onChange={(e) => setProfileTimezone(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+            <Label htmlFor="profile-timezone" className="mb-1 block text-sm font-medium">Timezone</Label>
+            <Input id="profile-timezone" required list="common-timezones" value={profileTimezone} onChange={(e) => setProfileTimezone(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
             <datalist id="common-timezones">
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz} value={tz} />
@@ -203,17 +209,22 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
             </datalist>
           </div>
           <div>
-            <label htmlFor="profile-status" className="mb-1 block text-sm font-medium">Availability</label>
-            <select id="profile-status" value={profileStatus} onChange={(e) => setProfileStatus(e.target.value as UserStatus)} className="w-full rounded-md border border-stone-300 px-3 py-2">
-              <option value="available">Available</option>
-              <option value="busy">Busy</option>
-              <option value="away">Away</option>
-              <option value="focus">Focusing</option>
-            </select>
+            <Label htmlFor="profile-status" className="mb-1 block text-sm font-medium">Availability</Label>
+            <Select value={profileStatus} onValueChange={(v) => setProfileStatus(v as UserStatus)}>
+              <SelectTrigger id="profile-status" className="w-full rounded-md border border-stone-300 px-3 py-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {/* items */}<SelectItem value="available">Available</SelectItem>
+              <SelectItem value="busy">Busy</SelectItem>
+              <SelectItem value="away">Away</SelectItem>
+              <SelectItem value="focus">Focusing</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <label htmlFor="avatar-upload" className="mb-1 block text-sm font-medium">Profile picture (PNG/JPEG/GIF/WebP, ≤2MB)</label>
-            <input
+            <Label htmlFor="avatar-upload" className="mb-1 block text-sm font-medium">Profile picture (PNG/JPEG/GIF/WebP, ≤2MB)</Label>
+            <Input
               id="avatar-upload"
               type="file"
               accept="image/png,image/jpeg,image/gif,image/webp"
@@ -241,10 +252,10 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
                 { label: "Status changes", value: prefStatusChanged, set: setPrefStatusChanged },
                 { label: "Other issue updates", value: prefUpdated, set: setPrefUpdated },
               ].map((row) => (
-                <label key={row.label} className="flex items-center gap-2">
-                  <input type="checkbox" checked={row.value} onChange={(e) => row.set(e.target.checked)} />
+                <Label key={row.label} className="flex items-center gap-2">
+                  <Checkbox  checked={row.value} onCheckedChange={(checked) => row.set(checked === true)} />
                   {row.label}
-                </label>
+                </Label>
               ))}
             </div>
             <p className="mt-1 text-xs text-stone-500">
@@ -252,46 +263,56 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
             </p>
             <div className="mt-2 flex flex-wrap items-end gap-2">
               <div>
-                <label htmlFor="quiet-start" className="mb-1 block text-sm font-medium">Quiet from</label>
-                <input id="quiet-start" type="time" value={prefQuietStart} onChange={(e) => setPrefQuietStart(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="quiet-start" className="mb-1 block text-sm font-medium">Quiet from</Label>
+                <Input id="quiet-start" type="time" value={prefQuietStart} onChange={(e) => setPrefQuietStart(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="quiet-end" className="mb-1 block text-sm font-medium">Quiet until</label>
-                <input id="quiet-end" type="time" value={prefQuietEnd} onChange={(e) => setPrefQuietEnd(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2" />
+                <Label htmlFor="quiet-end" className="mb-1 block text-sm font-medium">Quiet until</Label>
+                <Input id="quiet-end" type="time" value={prefQuietEnd} onChange={(e) => setPrefQuietEnd(e.target.value)} className="rounded-md border border-stone-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="digest" className="mb-1 block text-sm font-medium">Digest email</label>
-                <select id="digest" value={prefDigest} onChange={(e) => setPrefDigest(e.target.value as typeof prefDigest)} className="rounded-md border border-stone-300 px-3 py-2">
-                  <option value="off">Off</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                </select>
+                <Label htmlFor="digest" className="mb-1 block text-sm font-medium">Digest email</Label>
+                <Select value={prefDigest} onValueChange={(v) => setPrefDigest(v as typeof prefDigest)}>
+                  <SelectTrigger id="digest" className="rounded-md border border-stone-300 px-3 py-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="off">Off</SelectItem>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="weekly">Weekly</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </fieldset>
-          <button type="submit" disabled={profileMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+          <Button type="submit" disabled={profileMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
             {profileMutation.isPending ? "Saving…" : "Save profile"}
-          </button>
+          </Button>
         </form>
       </section>
 
       {canManage ? (
         <form onSubmit={onAdd} className="mb-6 flex max-w-md gap-2">
           <div className="flex-1">
-            <label htmlFor="member-email" className="sr-only">Member email</label>
-            <input id="member-email" type="email" required placeholder="teammate@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
+            <Label htmlFor="member-email" className="sr-only">Member email</Label>
+            <Input id="member-email" type="email" required placeholder="teammate@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-stone-300 px-3 py-2" />
           </div>
           <div>
-            <label htmlFor="member-role" className="sr-only">Role</label>
-            <select id="member-role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as ProjectRole)} className="rounded-md border border-stone-300 px-3 py-2">
-              {grantableRoles.map((r) => (
-                <option key={r} value={r}>{r}</option>
+            <Label htmlFor="member-role" className="sr-only">Role</Label>
+            <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as ProjectRole)}>
+              <SelectTrigger id="member-role" className="rounded-md border border-stone-300 px-3 py-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {/* items */}{grantableRoles.map((r) => (
+                <SelectItem key={r} value={r}>{r}</SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
-          <button type="submit" disabled={inviteMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+          <Button type="submit" disabled={inviteMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
             {inviteMutation.isPending ? "Sending…" : "Add / invite"}
-          </button>
+          </Button>
         </form>
       ) : (
         <p className="mb-6 text-sm text-stone-500">Only the project owner or a maintainer can add or remove members.</p>
@@ -339,33 +360,32 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
                 <span className="flex items-center gap-3">
                   {isOwner || ROLE_RANK[member.role] < myRank ? (
                     <>
-                      <label htmlFor={`role-${member.userId}`} className="sr-only">
+                      <Label htmlFor={`role-${member.userId}`} className="sr-only">
                         Role for {memberLabel(member)}
-                      </label>
-                      <select
-                        id={`role-${member.userId}`}
-                        value={member.role}
-                        disabled={roleMutation.isPending}
-                        onChange={(e) =>
+                      </Label>
+                      <Select value={member.role} onValueChange={(v) =>
                           roleMutation.mutate({
                             userId: member.userId,
-                            role: e.target.value as ProjectRole,
+                            role: v as ProjectRole,
                           })
-                        }
-                        className="rounded-md border border-stone-300 px-2 py-1 text-sm"
-                      >
-                        {grantableRoles.map((r) => (
-                          <option key={r} value={r}>{r}</option>
+                        } disabled={roleMutation.isPending}>
+                        <SelectTrigger id={`role-${member.userId}`} className="rounded-md border border-stone-300 px-2 py-1 text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {/* items */}{grantableRoles.map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
                         ))}
-                      </select>
+                        </SelectContent>
+                      </Select>
                       {member.role !== "owner" ? (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => removeMutation.mutate(member.userId)}
                           className="text-sm font-medium text-red-700 hover:underline"
                         >
                           Remove
-                        </button>
+                        </Button>
                       ) : null}
                     </>
                   ) : null}
@@ -385,17 +405,17 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
                 <span>
                   <span className="font-medium">{invitation.email}</span>
                   <span className="ml-2 text-xs text-stone-500">
-                    expires {new Date(invitation.expiresAt).toLocaleDateString()}
+                    expires {formatDate(invitation.expiresAt)}
                   </span>
                 </span>
-                <button
+                <Button
                   type="button"
                   disabled={revokeMutation.isPending}
                   onClick={() => revokeMutation.mutate(invitation.id)}
                   className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"
                 >
                   Revoke
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -411,7 +431,7 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
         {createdToken ? (
           <p role="status" className="mb-3 break-all rounded-md border border-emerald-300 bg-emerald-50 p-2 font-mono text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
             {createdToken}
-            <button type="button" onClick={() => setCreatedToken(null)} className="ml-2 font-sans font-medium underline">Dismiss</button>
+            <Button type="button" onClick={() => setCreatedToken(null)} className="ml-2 font-sans font-medium underline">Dismiss</Button>
           </p>
         ) : null}
         <ul className="mb-3 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white shadow-sm dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
@@ -421,15 +441,15 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
                 <span className="font-medium">{token.name}</span>{" "}
                 <span className="text-xs text-stone-500">
                   {token.scope}
-                  {token.expiresAt ? ` · expires ${new Date(token.expiresAt).toLocaleDateString()}` : " · no expiry"}
-                  {token.lastUsedAt ? ` · used ${new Date(token.lastUsedAt).toLocaleString()}` : ""}
+                  {token.expiresAt ? ` · expires ${formatDate(token.expiresAt)}` : " · no expiry"}
+                  {token.lastUsedAt ? ` · used ${formatDateTime(token.lastUsedAt)}` : ""}
                   {token.revokedAt ? " · revoked" : ""}
                 </span>
               </span>
               {!token.revokedAt ? (
-                <button type="button" disabled={revokeTokenMutation.isPending} onClick={() => revokeTokenMutation.mutate(token.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">
+                <Button type="button" disabled={revokeTokenMutation.isPending} onClick={() => revokeTokenMutation.mutate(token.id)} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">
                   Revoke
-                </button>
+                </Button>
               ) : null}
             </li>
           ))}
@@ -442,19 +462,24 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
           className="flex flex-wrap items-end gap-2"
         >
           <div className="flex-1">
-            <label htmlFor="token-name" className="mb-1 block text-sm font-medium">Token name</label>
-            <input id="token-name" required value={tokenName} onChange={(e) => setTokenName(e.target.value)} placeholder="ci-runner" className="w-full rounded-md border border-stone-300 px-3 py-2" />
+            <Label htmlFor="token-name" className="mb-1 block text-sm font-medium">Token name</Label>
+            <Input id="token-name" required value={tokenName} onChange={(e) => setTokenName(e.target.value)} placeholder="ci-runner" className="w-full rounded-md border border-stone-300 px-3 py-2" />
           </div>
           <div>
-            <label htmlFor="token-scope" className="mb-1 block text-sm font-medium">Scope</label>
-            <select id="token-scope" value={tokenScope} onChange={(e) => setTokenScope(e.target.value as "read" | "write")} className="rounded-md border border-stone-300 px-3 py-2">
-              <option value="read">read</option>
-              <option value="write">write</option>
-            </select>
+            <Label htmlFor="token-scope" className="mb-1 block text-sm font-medium">Scope</Label>
+            <Select value={tokenScope} onValueChange={(v) => setTokenScope(v as "read" | "write")}>
+              <SelectTrigger id="token-scope" className="rounded-md border border-stone-300 px-3 py-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {/* items */}<SelectItem value="read">read</SelectItem>
+              <SelectItem value="write">write</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <button type="submit" disabled={createTokenMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
+          <Button type="submit" disabled={createTokenMutation.isPending} className="rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 text-sm font-medium text-white dark:text-stone-900 disabled:opacity-50">
             Create token
-          </button>
+          </Button>
         </form>
       </section>
     </RequireAuth>

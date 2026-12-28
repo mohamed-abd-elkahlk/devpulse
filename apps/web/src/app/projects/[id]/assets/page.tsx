@@ -10,6 +10,9 @@ import { Button } from "../../../../components/ui/button.js";
 import { Input } from "../../../../components/ui/input.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../../components/ui/table.js";
 import { api, type AssetImportPreview } from "../../../../lib/api.js";
+import { Label } from "../../../../components/ui/label.js";
+import { Textarea } from "../../../../components/ui/textarea.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../components/ui/select.js";
 
 const selectClass =
   "flex h-9 rounded-md border border-stone-300 bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-700 dark:bg-stone-900";
@@ -175,7 +178,7 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
             <h2 className="mb-2 font-semibold">Asset types</h2>
             <form onSubmit={submitType} className="mb-2 flex flex-wrap items-end gap-2">
               <div className="min-w-48 flex-1">
-                <label htmlFor="type-name" className={fieldClass}>Type name</label>
+                <Label htmlFor="type-name" className={fieldClass}>Type name</Label>
                 <Input id="type-name" required value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Server" />
               </div>
               <Button type="submit" size="sm" disabled={busy || !typeName.trim()}>Add type</Button>
@@ -192,38 +195,48 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
             <form onSubmit={submitAsset} className="mb-3 rounded-md border border-stone-200 p-3 dark:border-stone-800">
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-44 flex-1">
-                  <label htmlFor="asset-name" className={fieldClass}>Name</label>
+                  <Label htmlFor="asset-name" className={fieldClass}>Name</Label>
                   <Input id="asset-name" required value={assetName} onChange={(e) => setAssetName(e.target.value)} placeholder="srv-1" />
                 </div>
                 <div>
-                  <label htmlFor="asset-type" className={fieldClass}>Type</label>
-                  <select id="asset-type" value={assetTypeId} onChange={(e) => setAssetTypeId(e.target.value)} className={selectClass}>
-                    <option value="">None</option>
+                  <Label htmlFor="asset-type" className={fieldClass}>Type</Label>
+                  <Select value={assetTypeId || "__none__"} onValueChange={(v) => setAssetTypeId((v === "__none__" ? "" : v))}>
+                    <SelectTrigger id="asset-type" className={selectClass}>
+                      <SelectValue placeholder="None" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {/* items */}<SelectItem value="__none__">None</SelectItem>
                     {types.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                     ))}
-                  </select>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
-                  <label htmlFor="asset-status" className={fieldClass}>Status</label>
-                  <select id="asset-status" value={assetStatus} onChange={(e) => setAssetStatus(e.target.value)} className={selectClass}>
-                    <option value="active">active</option>
-                    <option value="maintenance">maintenance</option>
-                    <option value="retired">retired</option>
-                  </select>
+                  <Label htmlFor="asset-status" className={fieldClass}>Status</Label>
+                  <Select value={assetStatus} onValueChange={(v) => setAssetStatus(v)}>
+                    <SelectTrigger id="asset-status" className={selectClass}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {/* items */}<SelectItem value="active">active</SelectItem>
+                    <SelectItem value="maintenance">maintenance</SelectItem>
+                    <SelectItem value="retired">retired</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
-                  <label htmlFor="asset-location" className={fieldClass}>Location</label>
+                  <Label htmlFor="asset-location" className={fieldClass}>Location</Label>
                   <Input id="asset-location" value={assetLocation} onChange={(e) => setAssetLocation(e.target.value)} placeholder="dc1" className="w-32" />
                 </div>
                 <div>
-                  <label htmlFor="asset-serial" className={fieldClass}>Serial</label>
+                  <Label htmlFor="asset-serial" className={fieldClass}>Serial</Label>
                   <Input id="asset-serial" value={assetSerial} onChange={(e) => setAssetSerial(e.target.value)} className="w-32" />
                 </div>
                 <Button type="submit" size="sm" disabled={busy || !assetName.trim()}>Add asset</Button>
               </div>
-              <label htmlFor="asset-attrs" className={`${fieldClass} mt-2`}>Attributes (JSON)</label>
-              <textarea id="asset-attrs" rows={2} value={assetAttrs} onChange={(e) => setAssetAttrs(e.target.value)} className={textareaClass} />
+              <Label htmlFor="asset-attrs" className={`${fieldClass} mt-2`}>Attributes (JSON)</Label>
+              <Textarea id="asset-attrs" rows={2} value={assetAttrs} onChange={(e) => setAssetAttrs(e.target.value)} className={textareaClass} />
             </form>
             {assets.length === 0 ? (
               <EmptyState message="No assets yet — add one above or import below." />
@@ -238,7 +251,7 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
                   {assets.map((a) => (
                     <TableRow key={a.id} className={selectedAssetId === a.id ? "bg-stone-100 dark:bg-stone-800/70" : undefined}>
                       <TableCell className="font-medium">
-                        <button type="button" className="hover:underline" onClick={() => setSelectedAssetId(a.id)}>{a.name}</button>
+                        <Button type="button" className="hover:underline" onClick={() => setSelectedAssetId(a.id)}>{a.name}</Button>
                       </TableCell>
                       <TableCell>{a.type?.name ?? "—"}</TableCell>
                       <TableCell>{a.status}</TableCell>
@@ -289,22 +302,32 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
                 </div>
                 <form onSubmit={submitDependency} className="mb-3 flex flex-wrap items-end gap-2">
                   <div>
-                    <label htmlFor="dep-to" className={fieldClass}>This asset depends on</label>
-                    <select id="dep-to" required value={depToAssetId} onChange={(e) => setDepToAssetId(e.target.value)} className={selectClass}>
-                      <option value="">Select…</option>
+                    <Label htmlFor="dep-to" className={fieldClass}>This asset depends on</Label>
+                    <Select value={depToAssetId || "__none__"} onValueChange={(v) => setDepToAssetId((v === "__none__" ? "" : v))}>
+                      <SelectTrigger id="dep-to" className={selectClass}>
+                        <SelectValue placeholder="Select…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* items */}<SelectItem value="__none__">Select…</SelectItem>
                       {assets.filter((a) => a.id !== selectedAssetId).map((a) => (
-                        <option key={a.id} value={a.id}>{a.name}</option>
+                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                       ))}
-                    </select>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
-                    <label htmlFor="dep-type" className={fieldClass}>Edge type</label>
-                    <select id="dep-type" value={depType} onChange={(e) => setDepType(e.target.value)} className={selectClass}>
-                      <option value="depends_on">depends_on</option>
-                      <option value="hosted_by">hosted_by</option>
-                      <option value="connects_to">connects_to</option>
-                      <option value="part_of">part_of</option>
-                    </select>
+                    <Label htmlFor="dep-type" className={fieldClass}>Edge type</Label>
+                    <Select value={depType} onValueChange={(v) => setDepType(v)}>
+                      <SelectTrigger id="dep-type" className={selectClass}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* items */}<SelectItem value="depends_on">depends_on</SelectItem>
+                      <SelectItem value="hosted_by">hosted_by</SelectItem>
+                      <SelectItem value="connects_to">connects_to</SelectItem>
+                      <SelectItem value="part_of">part_of</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <Button type="submit" size="sm" disabled={busy || !depToAssetId}>
                     <Link2 className="size-3.5" aria-hidden /> Add dependency
@@ -314,13 +337,18 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
                 <h3 className="mb-1 text-sm font-medium">Linked issues</h3>
                 <form onSubmit={submitIssueLink} className="mb-2 flex flex-wrap items-end gap-2">
                   <div>
-                    <label htmlFor="link-issue" className={fieldClass}>Issue</label>
-                    <select id="link-issue" required value={linkIssueId} onChange={(e) => setLinkIssueId(e.target.value)} className={selectClass}>
-                      <option value="">Select…</option>
+                    <Label htmlFor="link-issue" className={fieldClass}>Issue</Label>
+                    <Select value={linkIssueId || "__none__"} onValueChange={(v) => setLinkIssueId((v === "__none__" ? "" : v))}>
+                      <SelectTrigger id="link-issue" className={selectClass}>
+                        <SelectValue placeholder="Select…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* items */}<SelectItem value="__none__">Select…</SelectItem>
                       {issues.map((i) => (
-                        <option key={i.id} value={i.id}>{i.key ?? `#${i.number}`} {i.title}</option>
+                        <SelectItem key={i.id} value={i.id}>{i.key ?? `#${i.number}`} {i.title}</SelectItem>
                       ))}
-                    </select>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <Button type="submit" size="sm" variant="outline" disabled={busy || !linkIssueId}>Link issue</Button>
                 </form>
@@ -366,17 +394,22 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
             </h2>
             <div className="mb-2 flex flex-wrap items-end gap-2">
               <div>
-                <label htmlFor="import-format" className={fieldClass}>Format</label>
-                <select id="import-format" value={importFormat} onChange={(e) => setImportFormat(e.target.value as "csv" | "json")} className={selectClass}>
-                  <option value="csv">csv</option>
-                  <option value="json">json</option>
-                </select>
+                <Label htmlFor="import-format" className={fieldClass}>Format</Label>
+                <Select value={importFormat} onValueChange={(v) => setImportFormat(v as "csv" | "json")}>
+                  <SelectTrigger id="import-format" className={selectClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* items */}<SelectItem value="csv">csv</SelectItem>
+                  <SelectItem value="json">json</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => runPreview.mutate()}>Preview</Button>
               <Button type="button" size="sm" disabled={busy} onClick={() => runCommit.mutate()}>Commit import</Button>
             </div>
-            <label htmlFor="import-payload" className={fieldClass}>Payload</label>
-            <textarea id="import-payload" rows={5} value={importPayload} onChange={(e) => setImportPayload(e.target.value)} className={textareaClass} />
+            <Label htmlFor="import-payload" className={fieldClass}>Payload</Label>
+            <Textarea id="import-payload" rows={5} value={importPayload} onChange={(e) => setImportPayload(e.target.value)} className={textareaClass} />
             {preview ? (
               <div className="mt-2 text-sm">
                 <p>

@@ -1,5 +1,24 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+
+// Radix Select needs pointer-capture APIs + PointerEvent in jsdom.
+if (typeof globalThis.PointerEvent === "undefined") {
+  globalThis.PointerEvent = class PointerEvent extends MouseEvent {
+    pointerId: number; pointerType: string; isPrimary: boolean;
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+      this.pointerType = init.pointerType ?? "mouse";
+      this.isPrimary = init.isPrimary ?? false;
+    }
+  } as typeof PointerEvent;
+}
+Element.prototype.setPointerCapture ??= () => undefined;
+Element.prototype.releasePointerCapture ??= () => undefined;
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.scrollIntoView ??= () => undefined;
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 import { CustomFieldInput, formatCustomValue } from "../src/components/CustomFieldInput.js";
 import type { CustomFieldItem } from "../src/lib/api.js";
 
@@ -17,11 +36,13 @@ const field = (over: Partial<CustomFieldItem>): CustomFieldItem => ({
 });
 
 describe("CustomFieldInput (Step 7d)", () => {
-  it("select renders options + required marker and reports changes", () => {
+  it("select renders options + required marker and reports changes", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     const onChange = vi.fn();
     render(<CustomFieldInput field={field({})} value={null} onChange={onChange} />);
     expect(screen.getByText(/Severity/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Severity/), { target: { value: "S2" } });
+    await user.click(screen.getByRole("combobox", { name: /Severity/ }));
+    await user.click(await screen.findByRole("option", { name: "S2" }));
     expect(onChange).toHaveBeenCalledWith("S2");
   });
 

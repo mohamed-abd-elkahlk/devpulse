@@ -20,6 +20,11 @@ import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../
 import { api } from "../../../../../lib/api.js";
 import { useAuth } from "../../../../../lib/auth.js";
 import { queryKeys } from "../../../../../lib/query-keys.js";
+import { formatDateTime } from "../../../../../lib/format.js";
+import { Input } from "../../../../../components/ui/input.js";
+import { Label } from "../../../../../components/ui/label.js";
+import { Textarea } from "../../../../../components/ui/textarea.js";
+import { Button } from "../../../../../components/ui/button.js";
 
 export default function DocPage({ params }: { params: Promise<{ id: string; pageId: string }> }) {
   const { id: projectId, pageId } = use(params);
@@ -147,8 +152,8 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
           <div>
             <form onSubmit={onSave} className="space-y-3">
               <div>
-                <label htmlFor="doc-title" className="mb-1 block text-sm font-medium">Title</label>
-                <input
+                <Label htmlFor="doc-title" className="mb-1 block text-sm font-medium">Title</Label>
+                <Input
                   id="doc-title"
                   required
                   disabled={!canEdit || (locked && !canAdmin)}
@@ -158,8 +163,8 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
                 />
               </div>
               <div>
-                <label htmlFor="doc-body" className="mb-1 block text-sm font-medium">Body (Markdown)</label>
-                <textarea
+                <Label htmlFor="doc-body" className="mb-1 block text-sm font-medium">Body (Markdown)</Label>
+                <Textarea
                   id="doc-body"
                   rows={18}
                   disabled={!canEdit || (locked && !canAdmin)}
@@ -175,43 +180,43 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
                 <p className="text-sm text-amber-700">This page is locked — only maintainers/owner can edit.</p>
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <button
+                <Button
                   type="submit"
                   disabled={saveMutation.isPending || !canEdit}
                   className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900"
                 >
                   {saveMutation.isPending ? "Saving…" : "Save page"}
-                </button>
+                </Button>
                 {canAdmin ? (
-                  <button
+                  <Button
                     type="button"
                     disabled={lockMutation.isPending}
                     onClick={() => lockMutation.mutate(!locked)}
                     className="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium disabled:opacity-50 dark:border-stone-700"
                   >
                     {locked ? "Unlock" : "Lock"}
-                  </button>
+                  </Button>
                 ) : null}
                 {canEdit ? (
-                  <button
+                  <Button
                     type="button"
                     disabled={convertMutation.isPending}
                     onClick={() => convertMutation.mutate()}
                     className="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium disabled:opacity-50 dark:border-stone-700"
                   >
                     Convert to issue
-                  </button>
+                  </Button>
                 ) : null}
                 {canEdit ? (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <button
+                      <Button
                         type="button"
                         disabled={deletePageMutation.isPending}
                         className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800"
                       >
                         Delete page
-                      </button>
+                      </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
@@ -250,16 +255,16 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
                     <li key={comment.id} className="rounded-lg border border-stone-200 p-3 dark:border-stone-800">
                       <p className="whitespace-pre-wrap text-sm">{comment.body}</p>
                       <p className="mt-1 flex items-center gap-2 text-xs text-stone-500">
-                        {new Date(comment.createdAt).toLocaleString()}
+                        {formatDateTime(comment.createdAt)}
                         {(comment.authorId === user?.id || canAdmin) ? (
-                          <button
+                          <Button
                             type="button"
                             disabled={deleteCommentMutation.isPending}
                             onClick={() => deleteCommentMutation.mutate(comment.id)}
                             className="font-medium text-red-700 hover:underline disabled:opacity-50"
                           >
                             Delete
-                          </button>
+                          </Button>
                         ) : null}
                       </p>
                     </li>
@@ -273,23 +278,23 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
                 }}
                 className="space-y-2"
               >
-                <label htmlFor="comment-body" className="mb-1 block text-sm font-medium">
+                <Label htmlFor="comment-body" className="mb-1 block text-sm font-medium">
                   Add a comment (use @email to mention)
-                </label>
-                <textarea
+                </Label>
+                <Textarea
                   id="comment-body"
                   rows={3}
                   value={commentBody}
                   onChange={(e) => setCommentBody(e.target.value)}
                   className={inputClass}
                 />
-                <button
+                <Button
                   type="submit"
                   disabled={!commentBody.trim() || commentMutation.isPending}
                   className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900"
                 >
                   Comment
-                </button>
+                </Button>
               </form>
             </section>
           </div>
@@ -305,17 +310,17 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
                 {(revisionsQuery.data?.items ?? []).map((rev) => (
                   <li key={rev.id} className="rounded-md border border-stone-200 p-2 dark:border-stone-800">
                     <p className="font-medium">{rev.title}</p>
-                    <p className="text-xs text-stone-500">{new Date(rev.createdAt).toLocaleString()}</p>
+                    <p className="text-xs text-stone-500">{formatDateTime(rev.createdAt)}</p>
                     <p className="mt-1 line-clamp-2 text-xs text-stone-500">{rev.bodyMd}</p>
                     {canEdit ? (
-                      <button
+                      <Button size="sm"
                         type="button"
                         disabled={restoreMutation.isPending}
                         onClick={() => restoreMutation.mutate(rev.id)}
                         className="mt-1 text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50"
                       >
                         Restore
-                      </button>
+                      </Button>
                     ) : null}
                   </li>
                 ))}
