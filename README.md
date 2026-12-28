@@ -1,10 +1,17 @@
 # DevPulse
 
 > A lightweight project/issue tracker with live collaboration, background job processing,
-> and GitHub integration — built as seven small services that each demonstrate one backend
+> and GitHub integration — built as six small services that each demonstrate one backend
 > skill while working together as one product: transactional job enqueueing (Postgres queue),
 > best-effort realtime updates (Redis pub/sub → WebSocket rooms), and HMAC-verified GitHub
 > webhook mirroring, all observable from an operator dashboard.
+
+**Run it:**
+
+```bash
+cp .env.example .env && docker compose up -d && make dev   # dev stack → http://localhost:3000
+make deploy                                                  # prod stack (Caddy TLS) → docs/DEPLOY.md
+```
 
 **Demo:** [`docs/demo/live-update.webm`](docs/demo/live-update.webm) — side-by-side, recorded
 by the Playwright realtime spec (`PW_RECORD=1`): the owner creates an issue and the member's
@@ -12,6 +19,10 @@ tab shows it without reloading; the member comments and the owner's tab updates 
 Sequence diagram: [`docs/diagrams/live-update-sequence.html`](docs/diagrams/live-update-sequence.html).
 The full 60–90s walkthrough (assign → Mailpit email → dead-job retry → GitHub issue →
 admin chart) lands with Phases 5–7.
+
+![DevPulse project page: create form, filters, and List/Board/Table/Calendar/Timeline views](docs/screenshots/project.png)
+
+![DevPulse issue page: edit form with status, priority, links, and metadata sidebar](docs/screenshots/issue.png)
 
 ## Quick start
 
