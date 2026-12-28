@@ -28,7 +28,7 @@ export default defineConfig({
         DATABASE_URL: testDatabaseUrl,
         REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
         JWT_SECRET: "e2e-jwt-secret-at-least-32-chars!!!!!",
-        WS_INTERNAL_TOKEN: "e2e-ws-token",
+        WS_INTERNAL_TOKEN: "e2e-ws-token-1234567890",
         WEBHOOK_INTERNAL_TOKEN: "e2e-webhook-token",
         CORE_API_PORT: "4000",
       },
@@ -55,7 +55,7 @@ export default defineConfig({
       env: {
         REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
         JWT_SECRET: "e2e-jwt-secret-at-least-32-chars!!!!!",
-        WS_INTERNAL_TOKEN: "e2e-ws-token",
+        WS_INTERNAL_TOKEN: "e2e-ws-token-1234567890",
         CORE_API_URL: "http://localhost:4000",
         WEB_ORIGIN: "http://localhost:3000",
         WS_PORT: "4200",

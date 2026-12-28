@@ -44,7 +44,7 @@ test("login → dashboard/health → dead job retry → webhook event log + repr
       repository: { full_name: "nope/nope" },
       sender: { login: "octocat" },
     });
-    const signature = `sha256=${createHmac("sha256", "e2e-whsec").update(body).digest("hex")}`;
+    const signature = `sha256=${createHmac("sha256", "e2e-whsec-1234567890").update(body).digest("hex")}`;
     const delivery = await fetch("http://localhost:4300/webhooks/github", {
       method: "POST",
       headers: {
@@ -74,7 +74,7 @@ test("login → dashboard/health → dead job retry → webhook event log + repr
     await expect(page.getByText("core-api")).toBeVisible();
     await expect(page.getByText("job-queue")).toBeVisible();
     await expect(page.getByText("webhook-api")).toBeVisible();
-    expect(await page.content()).not.toContain("e2e-admin-token");
+    expect(await page.content()).not.toContain("e2e-admin-token-123456");
 
     // Jobs: dead row visible, Retry button requeues it (worker then consumes it).
     await page.getByRole("link", { name: "Jobs" }).click();

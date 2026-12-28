@@ -36,7 +36,7 @@ test("register → project → member → issue → comment journey across three
     await owner.getByRole("link", { name: "Members" }).click();
     await owner.getByLabel("Member email").fill("journey-member@example.com");
     await owner.getByRole("button", { name: "Add / invite" }).click();
-    await expect(owner.getByText("journey-member@example.com")).toBeVisible();
+    await expect(owner.getByText("journey-member@example.com").first()).toBeVisible();
 
     // Owner files an issue assigned to the member.
     await owner.goto(projectUrl);

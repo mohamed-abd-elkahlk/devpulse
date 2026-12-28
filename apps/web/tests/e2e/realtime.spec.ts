@@ -33,7 +33,7 @@ test("live updates: a second tab sees issues and comments without reloading", as
     await owner.getByRole("link", { name: "Members" }).click();
     await owner.getByLabel("Member email").fill("live-member@example.com");
     await owner.getByRole("button", { name: "Add / invite" }).click();
-    await expect(owner.getByText("live-member@example.com")).toBeVisible();
+    await expect(owner.getByText("live-member@example.com").first()).toBeVisible();
 
     // Both tabs sit on the project page (both subscribed to the room).
     await owner.goto(projectUrl);

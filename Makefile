@@ -1,6 +1,6 @@
 IMAGE_TAG ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
 
-.PHONY: up down bootstrap check node-check rust-check smoke dev deploy deploy-down
+.PHONY: up down bootstrap check node-check rust-check smoke dev preflight deploy deploy-down
 
 up:
 	docker compose up -d
@@ -25,6 +25,9 @@ smoke:
 
 dev:
 	node scripts/dev.mjs
+
+preflight:
+	./scripts/preflight.sh
 
 deploy:
 	IMAGE_TAG=$(IMAGE_TAG) docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build

@@ -121,7 +121,9 @@ describe("BFF auth boundary", () => {
     expect(upstreamCalls).toHaveLength(0);
   });
 
-  it("login rejects wrong credentials and accepts the right ones (HttpOnly cookie)", async () => {
+  // Argon2 verifies are CPU-heavy; under parallel CI load (pnpm -r across
+  // four suites) they exceed the default 5s test timeout. Budget generously.
+  it("login rejects wrong credentials and accepts the right ones (HttpOnly cookie)", { timeout: 30_000 }, async () => {
     stubUpstream();
     const wrong = await loginPost(
       new Request(`${BASE}/api/admin/login`, {
@@ -136,7 +138,7 @@ describe("BFF auth boundary", () => {
     expect(cookie).toContain("dp_admin=");
   });
 
-  it("rate-limits login attempts per IP", async () => {
+  it("rate-limits login attempts per IP", { timeout: 30_000 }, async () => {
     stubUpstream();
     for (let i = 0; i < 5; i++) {
       const res = await loginPost(
