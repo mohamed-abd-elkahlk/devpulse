@@ -72,6 +72,15 @@ jobs:
         with:
           toolchain: 1.99.1
           components: rustfmt, clippy
+      # Cache registry + per-crate target dirs keyed on Cargo.lock: without
+      # this every run cold-compiles ~400 crates for clippy AND again for
+      # test (~20 min). First run still populates the cache.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            services/job-queue
+            services/ws-service
+          shared-key: "ci"
       - run: cargo fmt --manifest-path services/job-queue/Cargo.toml -- --check
       - run: cargo fmt --manifest-path services/ws-service/Cargo.toml -- --check
       - run: cargo clippy --manifest-path services/job-queue/Cargo.toml --all-targets -- -D warnings
