@@ -4,6 +4,14 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "../components/ui/command.js";
 import { api } from "../lib/api.js";
 import { AuthProvider, useAuth } from "../lib/auth.js";
 import { LocaleProvider, useI18n, type Locale } from "../lib/i18n.js";
@@ -102,7 +110,6 @@ function Header() {
   const { t, locale, setLocale } = useI18n();
   const router = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteQuery, setPaletteQuery] = useState("");
   const paletteProjects = useQuery({
     queryKey: queryKeys.projects(),
     queryFn: () => api.listProjects(),
@@ -114,7 +121,6 @@ function Header() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
-        setPaletteQuery("");
         return;
       }
       if (event.key === "Escape") setPaletteOpen(false);
@@ -147,7 +153,7 @@ function Header() {
       run: () => setLocale(locale === "en" ? "ar" : "en"),
     },
     { label: "Search issues & pages", hint: "g s", run: () => router.push("/search") },
-  ].filter((a) => a.label.toLowerCase().includes(paletteQuery.trim().toLowerCase()));
+  ];
   const unread = useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: () => api.unreadNotificationCount(),
@@ -212,54 +218,27 @@ function Header() {
           )}
         </nav>
       </div>
-      {paletteOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-24"
-          onClick={() => setPaletteOpen(false)}
-          role="presentation"
-        >
-          <div
-            className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-3 shadow-xl dark:border-stone-700 dark:bg-stone-900"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-label="Quick navigation"
-          >
-            <input
-              autoFocus
-              value={paletteQuery}
-              onChange={(e) => setPaletteQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && paletteActions[0]) {
-                  paletteActions[0].run();
+      <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen} title="Quick navigation">
+        <Command>
+          <CommandInput autoFocus placeholder="Go to project, action… (⌘K)" />
+          <CommandList>
+            <CommandEmpty>No matches</CommandEmpty>
+            {paletteActions.map((action, i) => (
+              <CommandItem
+                key={`${action.label}-${i}`}
+                value={action.label}
+                onSelect={() => {
+                  action.run();
                   setPaletteOpen(false);
-                }
-              }}
-              placeholder="Go to project, action… (⌘K)"
-              className="w-full rounded-md border border-stone-300 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
-            />
-            <ul className="mt-2 max-h-72 overflow-y-auto">
-              {paletteActions.map((action, i) => (
-                <li key={`${action.label}-${i}`}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-stone-100 dark:hover:bg-stone-800"
-                    onClick={() => {
-                      action.run();
-                      setPaletteOpen(false);
-                    }}
-                  >
-                    <span className="font-medium">{action.label}</span>
-                    {action.hint ? <span className="text-xs text-stone-400">{action.hint}</span> : null}
-                  </button>
-                </li>
-              ))}
-              {paletteActions.length === 0 ? (
-                <li className="px-2 py-1.5 text-sm text-stone-500">No matches</li>
-              ) : null}
-            </ul>
-          </div>
-        </div>
-      ) : null}
+                }}
+              >
+                <span className="flex-1">{action.label}</span>
+                {action.hint ? <span className="text-xs text-stone-400">{action.hint}</span> : null}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </CommandDialog>
     </header>
   );
 }

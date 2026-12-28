@@ -5,6 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState, type FormEvent } from "react";
 import { RequireAuth } from "../../../../../components/RequireAuth.js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../../../../../components/ui/alert-dialog.js";
 import { EmptyState, ErrorState, LoadingState, errorMessage } from "../../../../../components/states.js";
 import { api } from "../../../../../lib/api.js";
 import { useAuth } from "../../../../../lib/auth.js";
@@ -192,16 +203,35 @@ export default function DocPage({ params }: { params: Promise<{ id: string; page
                   </button>
                 ) : null}
                 {canEdit ? (
-                  <button
-                    type="button"
-                    disabled={deletePageMutation.isPending}
-                    onClick={() => {
-                      if (window.confirm("Delete this page?")) deletePageMutation.mutate();
-                    }}
-                    className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800"
-                  >
-                    Delete page
-                  </button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={deletePageMutation.isPending}
+                        className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800"
+                      >
+                        Delete page
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this page?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This permanently deletes the page and its revision history.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          variant="destructive"
+                          disabled={deletePageMutation.isPending}
+                          onClick={() => deletePageMutation.mutate()}
+                        >
+                          Delete page
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 ) : null}
               </div>
             </form>

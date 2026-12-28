@@ -4,6 +4,17 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../../../components/ui/alert-dialog.js";
 import { Avatar } from "../../../components/Avatar.js";
 import { CustomFieldInput, formatCustomValue, type CustomValue } from "../../../components/CustomFieldInput.js";
 import { renderMarkdown } from "../../../lib/markdown.js";
@@ -1140,15 +1151,33 @@ export default function IssuePage({ params }: { params: Promise<{ id: string }> 
               myRole === "maintainer" ||
               issue.reporterId === user?.id ||
               issue.assigneeId === user?.id ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm("Delete this issue?")) deleteIssueMutation.mutate();
-                  }}
-                  className="w-full rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:bg-red-950 dark:text-red-300"
-                >
-                  Delete issue
-                </button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <button
+                      type="button"
+                      className="w-full rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:bg-red-950 dark:text-red-300"
+                    >
+                      Delete issue
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete this issue?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This permanently deletes the issue, its comments, and its attachments.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        variant="destructive"
+                        onClick={() => deleteIssueMutation.mutate()}
+                      >
+                        Delete issue
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               ) : null}
             </aside>
           </div>

@@ -5,6 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState, type FormEvent } from "react";
 import { RequireAuth } from "../../../../components/RequireAuth.js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../../../../components/ui/alert-dialog.js";
 import { ErrorState, LoadingState, errorMessage } from "../../../../components/states.js";
 import {
   api,
@@ -1295,18 +1306,35 @@ export default function SettingsPage({ params }: { params: Promise<{ id: string 
             >
               {projectQuery.data?.archivedAt ? "Unarchive project" : "Archive project"}
             </button>
-            <button
-              type="button"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (window.confirm("Delete this project and all its issues?")) {
-                  deleteMutation.mutate();
-                }
-              }}
-              className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:bg-red-950 disabled:opacity-50"
-            >
-              Delete project
-            </button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  type="button"
+                  disabled={deleteMutation.isPending}
+                  className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:bg-red-950 disabled:opacity-50"
+                >
+                  Delete project
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this project?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently deletes the project and all its issues. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => deleteMutation.mutate()}
+                  >
+                    Delete project
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
           ) : null}
         </div>

@@ -4,6 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ErrorState, errorMessage } from "../../components/states.js";
+import { Button } from "../../components/ui/button.js";
+import { Input } from "../../components/ui/input.js";
+import { Label } from "../../components/ui/label.js";
 import { adminApi } from "../../lib/admin-api.js";
 
 export default function LoginPage() {
@@ -37,23 +40,22 @@ export default function LoginPage() {
     }
   };
 
-  const inputClass = "w-full rounded-md border border-stone-300 px-3 py-2";
   return (
     <main className="mx-auto flex min-h-screen max-w-sm items-center px-4">
       <form onSubmit={onSubmit} className="w-full space-y-4">
         <h1 className="text-2xl font-bold">DevPulse Admin</h1>
         {error ? <ErrorState message={error} /> : null}
-        <div>
-          <label htmlFor="username" className="mb-1 block text-sm font-medium">Username</label>
-          <input id="username" required autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={inputClass} />
+        <div className="space-y-1.5">
+          <Label htmlFor="username">Username</Label>
+          <Input id="username" required autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
         </div>
-        <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium">Password</label>
-          <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <button type="submit" disabled={busy} className="w-full rounded-md bg-stone-900 dark:bg-stone-100 px-4 py-2 font-medium text-white dark:text-stone-900 disabled:opacity-50">
+        <Button type="submit" disabled={busy} className="w-full">
           {busy ? "Signing in…" : "Sign in"}
-        </button>
+        </Button>
       </form>
     </main>
   );
