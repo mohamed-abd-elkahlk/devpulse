@@ -1,0 +1,332 @@
+# Production-shaped stack on top of docker-compose.yml (infra).
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Secrets come from .env (see docs/DEPLOY.md); `:?` guards fail fast when unset.
+# Images are tagged with ${IMAGE_TAG} (CI/release sets the git sha — never latest).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app-hardening: &app-hardening
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging: *default-logging
+
+services:
+  postgres:
+    # Databases are never published to the host in prod.
+    ports: !override []
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10", "-c", "hot_standby=on", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    volumes:
+      - ./infra/postgres/init-replication-user.sh:/docker-entrypoint-initdb.d/10-replication-user.sh:ro
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD is required in production}
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
+  redis:
+    ports: !override []
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  core-api:
+    <<: *app-hardening
+    image: devpulse/core-api:${IMAGE_TAG:?IMAGE_TAG is required (git sha or release tag)}
+    build:
+      context: .
+      dockerfile: services/core-api/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      CORE_API_PORT: "4000"
+      DATABASE_URL: postgres://devpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@pgbouncer:5432/devpulse?pgbouncer=true
+      MIGRATE_DATABASE_URL: postgres://devpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/devpulse
+      REDIS_URL: redis://redis:6379
+      WEBHOOK_API_URL: http://webhook-api:4300
+      CORE_PUBLIC_URL: https://${SITE_DOMAIN:?SITE_DOMAIN is required}
+      WEB_ORIGIN: https://${SITE_DOMAIN:?SITE_DOMAIN is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      pgbouncer:
+        condition: service_started
+    deploy:
+      replicas: ${CORE_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    restart: unless-stopped
+
+  webhook-api:
+    <<: *app-hardening
+    image: devpulse/webhook-api:${IMAGE_TAG:?IMAGE_TAG is required (git sha or release tag)}
+    build:
+      context: .
+      dockerfile: services/webhook-api/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      WEBHOOK_PORT: "4300"
+      DATABASE_URL: postgres://devpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@pgbouncer:5432/devpulse?pgbouncer=true
+      CORE_API_URL: http://core-api:4000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-api:
+        condition: service_healthy
+      pgbouncer:
+        condition: service_started
+    deploy:
+      replicas: ${WEBHOOK_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  ws-service:
+    <<: *app-hardening
+    image: devpulse/ws-service:${IMAGE_TAG:?IMAGE_TAG is required (git sha or release tag)}
+    build:
+      context: .
+      dockerfile: services/ws-service/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      WS_PORT: "4200"
+      CORE_API_URL: http://core-api:4000
+      REDIS_URL: redis://redis:6379
+      WEB_ORIGIN: https://${SITE_DOMAIN:?SITE_DOMAIN is required}
+    depends_on:
+      redis:
+        condition: service_healthy
+      core-api:
+        condition: service_healthy
+    deploy:
+      replicas: ${WS_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  migrate-jobs:
+    image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+    <<: *app-hardening
+    environment:
+      DATABASE_URL: postgres://devpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/devpulse
+    command: ["sh", "-c", "psql $$DATABASE_URL -v ON_ERROR_STOP=1 -f /migrations/20261212000000_create_jobs.sql"]
+    volumes:
+      - ./services/job-queue/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  job-queue:
+    <<: *app-hardening
+    image: devpulse/job-queue:${IMAGE_TAG:?IMAGE_TAG is required (git sha or release tag)}
+    build:
+      context: .
+      dockerfile: services/job-queue/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      JOBQUEUE_PORT: "4100"
+      DATABASE_URL: postgres://devpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@pgbouncer:5432/devpulse?pgbouncer=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pgbouncer:
+        condition: service_started
+      migrate-jobs:
+        condition: service_completed_successfully
+    deploy:
+      replicas: ${JOBQUEUE_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  web:
+    <<: *app-hardening
+    image: devpulse/web:${IMAGE_TAG:?IMAGE_TAG is required (git sha or release tag)}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://${SITE_DOMAIN:?SITE_DOMAIN is required}
+        NEXT_PUBLIC_WS_URL: wss://${SITE_DOMAIN:?SITE_DOMAIN is required}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    depends_on:
+      core-api:
+        condition: service_healthy
+    deploy:
+      replicas: ${WEB_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    restart: unless-stopped
+
+  admin:
+    <<: *app-hardening
+    image: devpulse/admin:${IMAGE_TAG:?IMAGE_TAG is required (git sha or release tag)}
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      HOSTNAME: 0.0.0.0
+      CORE_API_URL: http://core-api:4000
+      JOBQUEUE_URL: http://job-queue:4100
+      WEBHOOK_URL: http://webhook-api:4300
+    depends_on:
+      core-api:
+        condition: service_healthy
+      job-queue:
+        condition: service_healthy
+      webhook-api:
+        condition: service_healthy
+    deploy:
+      replicas: ${ADMIN_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    logging: *default-logging
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN is required}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?ADMIN_DOMAIN is required}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - admin
+      - core-api
+      - webhook-api
+      - ws-service
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  # Connection pooling: apps connect here (transaction mode), PgBouncer keeps
+  # a bounded server pool on Postgres — required before scaling app replicas,
+  # each of which opens its own Prisma/sqlx pools. Internal network only
+  # (no published ports); AUTH_TYPE=trust is safe ONLY because of that.
+  pgbouncer:
+    image: edoburu/pgbouncer@sha256:60da975e9d47dd4785df5f855ee803dd54a185cc9509a6c81497b18756cabc08
+    <<: *app-hardening
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: devpulse
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      DB_NAME: devpulse
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: "20"
+      MIN_POOL_SIZE: "5"
+      MAX_PREPARED_STATEMENTS: "200"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+    restart: unless-stopped
+
+  # Streaming-replica standby (manual failover; app reads stay on the
+  # primary until read routing is added — see docs/DEPLOY.md):
+  #   docker compose --profile replication up -d
+  #   # failover: docker exec devpulse-postgres-replica-1 pg_ctl promote (as postgres user)
+  postgres-replica:
+    profiles: ["replication"]
+    image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+    entrypoint: ["/bin/sh", "/usr/local/bin/replica-entrypoint.sh"]
+    environment:
+      PGPRIMARY_HOST: postgres
+      PGREPLICA_USER: replicator
+      PGREPLICA_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD is required}
+      PGPASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD is required}
+    volumes:
+      - replica-data:/var/lib/postgresql/data
+      - ./infra/postgres-replica/entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+    restart: unless-stopped
+
+  # Observability stays opt-in in prod too (--profile observability):
+  # same hardening applies when the profile is enabled.
+  loki:
+    <<: *app-hardening
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
+  alloy:
+    <<: *app-hardening
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  grafana:
+    <<: *app-hardening
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+volumes:
+  caddy_data:
+  caddy_config:
+  replica-data:

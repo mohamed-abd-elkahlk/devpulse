@@ -1,0 +1,1450 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  owner
+  maintainer
+  member
+  commenter
+  viewer
+}
+
+enum WorkspaceRole {
+  owner
+  admin
+  member
+}
+
+/// Per-project visibility inside a workspace (owner-assigned toggle):
+/// private = explicit project members only; workspace = workspace members
+/// receive at least `workspaceDefaultRole` (see storage/members.ts).
+enum ProjectVisibility {
+  private
+  workspace
+}
+
+enum UserStatus {
+  available
+  busy
+  away
+  focus
+}
+
+enum IssuePriority {
+  none
+  low
+  medium
+  high
+  urgent
+}
+
+enum PlatformAdminRole {
+  viewer
+  operator
+  platform_admin
+}
+
+enum IssueLinkType {
+  blocks
+  relates
+  duplicates
+}
+
+enum CustomFieldType {
+  text
+  number
+  date
+  select
+  multi_select
+  user
+  checkbox
+  url
+}
+
+enum PageScope {
+  project
+  workspace
+}
+
+enum Recurrence {
+  daily
+  weekdays
+  monthly
+}
+
+enum ApiTokenScope {
+  read
+  write
+}
+
+/// Email OTP login code (Step 7i): only the SHA-256 hash is stored;
+/// single-use, 10-minute expiry, max 5 attempts per code.
+model EmailOtp {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email      String
+  codeHash   String   @map("code_hash")
+  expiresAt  DateTime @map("expires_at")
+  attempts   Int      @default(0)
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@map("email_otps")
+}
+
+/// Linked external identity (Step 7i): one row per (provider, provider user).
+model OAuthIdentity {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String
+  providerUserId String   @map("provider_user_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([provider, providerUserId])
+  @@map("oauth_identities")
+}
+
+/// Short-lived OAuth transaction state (Step 7i): hashed state, single-use,
+/// carries the optional invitation token through the provider round-trip.
+model OAuthState {
+  id          String   @id @default(uuid()) @db.Uuid
+  stateHash   String   @unique @map("state_hash")
+  provider    String
+  inviteToken String?  @map("invite_token")
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("oauth_states")
+}
+
+enum IssueStatus {
+  open
+  in_progress
+  done
+}
+
+model User {
+  id           String         @id @default(uuid()) @db.Uuid
+  email        String         @unique
+  name         String
+  title        String?
+  timezone     String         @default("UTC")
+  status       UserStatus     @default(available)
+  notificationPrefs Json     @default("{}") @map("notification_prefs")
+  avatarKey    String?      @map("avatar_key")
+  worklogs     Worklog[]
+  timesheetWeeks TimesheetWeek[] @relation("TimesheetOwner")
+  reviewedTimesheets TimesheetWeek[] @relation("TimesheetReviewer")
+  lastDigestAt DateTime?      @map("last_digest_at")
+  lastSeenAt   DateTime?      @map("last_seen_at")
+  passwordHash String
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  memberships  ProjectMember[]
+  workspaceMemberships WorkspaceMember[]
+  activities   ProjectActivity[]
+  uploadedAttachments Attachment[] @relation("AttachmentUploader")
+  watchedIssues       IssueWatcher[]
+  commentMentions     CommentMention[]
+  notifications       Notification[] @relation("NotificationRecipient")
+  actedNotifications  Notification[] @relation("NotificationActor")
+  invitationsSent Invitation[] @relation("InvitationInviter")
+  reported     Issue[]        @relation("IssueReporter")
+  assigned     Issue[]        @relation("IssueAssignee")
+  reviewedIssues IssueReviewer[]
+  pagesCreated Page[] @relation("PageCreator")
+  pageRevisions PageRevision[]
+  pageComments PageComment[]
+  issueVotes   IssueVote[]
+  issueRevisions IssueRevision[]
+  shareLinks   ShareLink[]
+  workspaceActivities WorkspaceActivity[]
+  serviceDesks   ServiceDesk[]
+  problemsCreated Problem[] @relation("ProblemCreator")
+  changesCreated ChangeRequest[] @relation("ChangeCreator")
+  plansCreated Plan[] @relation("PlanCreator")
+  assetTypesCreated AssetType[] @relation("AssetTypeCreator")
+  assetsCreated Asset[] @relation("AssetCreator")
+  pluginsInstalled Plugin[] @relation("PluginInstaller")
+  pluginTokens   PluginToken[]
+  scenariosCreated PlanScenario[] @relation("ScenarioCreator")
+  templatesCreated IssueTemplate[] @relation("TemplateCreator")
+  recurringCreated RecurringIssueRule[] @relation("RecurringCreator")
+  automationCreated AutomationRule[] @relation("AutomationCreator")
+  apiTokens    ApiToken[]
+  emailOtps    EmailOtp[]
+  oauthIdentities OAuthIdentity[]
+  webhookSubs  WebhookSubscription[]
+  inboundHooks InboundHook[]
+  comments     Comment[]
+  savedViews    SavedView[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  consumedAt   DateTime? @map("consumed_at")
+  revokedAt    DateTime? @map("revoked_at")
+  expiresAt    DateTime  @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id                 String   @id @default(uuid()) @db.Uuid
+  name               String
+  githubRepoFullName String?  @unique @map("github_repo_full_name")
+  forgeRepoFullName  String?  @unique @map("forge_repo_full_name")
+  keyPrefix          String   @default("") @map("key_prefix")
+  archivedAt         DateTime? @map("archived_at")
+  terminology        String   @default("issue")
+  workspaceId        String?  @map("workspace_id") @db.Uuid
+  workspace          Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  visibility         ProjectVisibility @default(private)
+  workspaceDefaultRole Role  @default(member) @map("workspace_default_role")
+  issueCounter       Int      @default(0) @map("issue_counter")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  members            ProjectMember[]
+  invitations        Invitation[]
+  issues             Issue[]
+  activities         ProjectActivity[]
+  attachments        Attachment[]
+  notifications      Notification[]
+  labels             Label[]
+  savedViews         SavedView[]
+  pages              Page[]
+  webhookSubs        WebhookSubscription[]
+  webhookDeliveries  WebhookDelivery[]
+  inboundHooks       InboundHook[]
+  pullRequestLinks   PullRequestLink[]
+  issueTemplates     IssueTemplate[]
+  recurringRules     RecurringIssueRule[]
+  automationRules    AutomationRule[]
+  cycles             Cycle[]
+  milestones         Milestone[]
+  serviceDesk        ServiceDesk?
+  requestTypes       RequestType[]
+  components         Component[]
+  versions           Version[]
+  shareLinks         ShareLink[]
+  issueTypes         ProjectIssueType[]
+  customFields       CustomField[]
+  incidents          Incident[]
+  problems           Problem[]
+  changes            ChangeRequest[]
+  planLinks          PlanProject[]
+  assetTypes         AssetType[]
+  assets             Asset[]
+  plugins            Plugin[]
+
+  @@map("projects")
+}
+
+model ProjectMember {
+  projectId String  @map("project_id") @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String  @map("user_id") @db.Uuid
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role    @default(member)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([projectId, userId])
+  @@map("project_members")
+}
+
+/// Workspace (team) above projects: membership + roles here gate workspace
+/// settings/member management; project access still resolves through the
+/// effective-role logic in storage/members.ts (explicit project role, else
+/// the workspace-visibility baseline the project owner assigned).
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  members   WorkspaceMember[]
+  projects  Project[]
+  pages     Page[]
+  invitations Invitation[]
+  activities WorkspaceActivity[]
+  plans       Plan[]
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(member)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@id([workspaceId, userId])
+  @@map("workspace_members")
+}
+
+model Invitation {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String?  @map("project_id") @db.Uuid
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email       String
+  role        Role     @default(member)
+  tokenHash   String   @unique @map("token_hash")
+  invitedById String   @map("invited_by_id") @db.Uuid
+  invitedBy   User     @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+  expiresAt   DateTime @map("expires_at")
+  acceptedAt  DateTime? @map("accepted_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, email])
+  @@unique([workspaceId, email])
+  @@index([projectId, expiresAt])
+  @@map("invitations")
+}
+
+model Issue {
+  id             String       @id @default(uuid()) @db.Uuid
+  projectId      String       @map("project_id") @db.Uuid
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  number         Int
+  title          String
+  description    String       @default("")
+  status         IssueStatus  @default(open)
+  priority       IssuePriority @default(none)
+  dueDate        DateTime?    @map("due_date")
+  estimate       Int?
+  issueTypeId    String?      @map("issue_type_id") @db.Uuid
+  issueType      ProjectIssueType? @relation(fields: [issueTypeId], references: [id], onDelete: SetNull)
+  customValues   Json         @default("{}") @map("custom_values")
+  issueKey       String?      @map("issue_key")
+  componentId    String?      @map("component_id") @db.Uuid
+  component      Component?   @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  versionId      String?      @map("version_id") @db.Uuid
+  version        Version?     @relation("FixVersion", fields: [versionId], references: [id], onDelete: SetNull)
+  affectedVersionIds Json    @default("[]") @map("affected_version_ids")
+  votes          IssueVote[]
+  revisions      IssueRevision[]
+  worklogs       Worklog[]
+  shareLinks     ShareLink[]
+  cycleId        String?      @map("cycle_id") @db.Uuid
+  cycle          Cycle?       @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  milestoneId    String?      @map("milestone_id") @db.Uuid
+  milestone      Milestone?   @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  parentId       String?      @map("parent_id") @db.Uuid
+  parent         Issue?       @relation("SubIssues", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Issue[]      @relation("SubIssues")
+  reviewers      IssueReviewer[]
+  linksOut       IssueLink[]  @relation("LinkSource")
+  linksIn        IssueLink[]  @relation("LinkTarget")
+  pullRequestLinks PullRequestLink[]
+  requestTypeId  String?      @map("request_type_id") @db.Uuid
+  requestType    RequestType? @relation(fields: [requestTypeId], references: [id], onDelete: SetNull)
+  customerName   String?      @map("customer_name")
+  customerEmail  String?      @map("customer_email")
+  slaDueAt       DateTime?    @map("sla_due_at")
+  slaBreachedAt  DateTime?    @map("sla_breached_at")
+  firstResponseAt DateTime?   @map("first_response_at")
+  portalTokenHash String?     @map("portal_token_hash")
+  portalMessages PortalMessage[]
+  incident       Incident?
+  change         ChangeRequest?
+  problemLinks   ProblemIncident[]
+  planItems      PlanItem[]
+  scenarioItems  PlanScenarioItem[]
+  assetLinks     AssetIssue[]
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  assignee       User?        @relation("IssueAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reporterId     String?      @map("reporter_id") @db.Uuid
+  reporter       User?        @relation("IssueReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  externalSource String?      @map("external_source")
+  externalId     String?      @map("external_id")
+  externalNumber Int?         @map("external_number")
+  externalUrl    String?      @map("external_url")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  comments       Comment[]
+  attachments    Attachment[]
+  watchers       IssueWatcher[]
+  notifications  Notification[]
+  issueLabels    IssueLabel[]
+
+  @@unique([projectId, number])
+  @@unique([projectId, externalSource, externalId])
+  @@index([projectId, createdAt])
+  @@index([projectId, status])
+  @@map("issues")
+}
+
+model Label {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  color     String   @default("#2563eb")
+  createdAt DateTime @default(now()) @map("created_at")
+  issues    IssueLabel[]
+
+  @@unique([projectId, name])
+  @@map("labels")
+}
+
+model IssueLabel {
+  issueId String @map("issue_id") @db.Uuid
+  issue   Issue  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  labelId String @map("label_id") @db.Uuid
+  label   Label  @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([issueId, labelId])
+  @@index([labelId])
+  @@map("issue_labels")
+}
+
+/// Time-boxed planning bucket (Step 7c): a project cycle with start/end;
+/// issues belong to at most one cycle. Completion stamps `completedAt`
+/// and may carry unfinished issues into the next cycle.
+model Cycle {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  startDate   DateTime  @map("start_date") @db.Timestamptz
+  endDate     DateTime  @map("end_date") @db.Timestamptz
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  issues      Issue[]
+
+  @@index([projectId, startDate])
+  @@map("cycles")
+}
+
+/// Project goal with an optional due date (Step 7c); an issue belongs to at
+/// most one milestone in v1 (roll-up progress computed from issue status).
+model Milestone {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String    @default("")
+  dueDate     DateTime? @map("due_date")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  issues      Issue[]
+
+  @@index([projectId, dueDate])
+  @@map("milestones")
+}
+
+/// Per-project issue types (Step 7d): bug/story/task presets seeded on
+/// project creation; custom types can be added by maintainers. Issues with
+/// no type are "untyped" (legacy rows).
+model ProjectIssueType {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  icon      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  issues    Issue[]
+  fields    CustomField[]
+  templates IssueTemplate[]
+  recurringRules RecurringIssueRule[]
+
+  @@unique([projectId, name])
+  @@map("project_issue_types")
+}
+
+/// Typed custom field definition (Step 7d). `issueTypeId` null = applies to
+/// every issue type. Values live on Issue.customValues (JSONB keyed by
+/// field id) and are validated server-side on every write.
+model CustomField {
+  id          String          @id @default(uuid()) @db.Uuid
+  projectId   String          @map("project_id") @db.Uuid
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issueTypeId String?         @map("issue_type_id") @db.Uuid
+  issueType   ProjectIssueType? @relation(fields: [issueTypeId], references: [id], onDelete: Cascade)
+  name        String
+  type        CustomFieldType
+  options     Json            @default("[]")
+  required    Boolean         @default(false)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@unique([projectId, name])
+  @@map("custom_fields")
+}
+
+/// Docs page (Step 7e): Markdown body, tree via parentId (root pages act
+/// as collections), either project-scoped (visibility follows the project's
+/// effective-role rules) or workspace-scoped. Exactly one of
+/// projectId/workspaceId is set, matching `scope` (route-validated).
+model Page {
+  id          String     @id @default(uuid()) @db.Uuid
+  scope       PageScope
+  projectId   String?    @map("project_id") @db.Uuid
+  project     Project?   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workspaceId String?    @map("workspace_id") @db.Uuid
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parentId    String?    @map("parent_id") @db.Uuid
+  parent      Page?      @relation("PageTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Page[]     @relation("PageTree")
+  title       String
+  bodyMd      String     @default("") @map("body_md")
+  locked      Boolean    @default(false)
+  createdById String     @map("created_by_id") @db.Uuid
+  createdBy   User       @relation("PageCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  revisions   PageRevision[]
+  comments    PageComment[]
+  shareLinks  ShareLink[]
+
+  @@index([projectId, parentId])
+  @@index([workspaceId, parentId])
+  @@map("pages")
+}
+
+/// Immutable snapshot of a page's title/body after each content edit.
+model PageRevision {
+  id        String   @id @default(uuid()) @db.Uuid
+  pageId    String   @map("page_id") @db.Uuid
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  editorId  String   @map("editor_id") @db.Uuid
+  editor    User     @relation(fields: [editorId], references: [id], onDelete: Cascade)
+  title     String
+  bodyMd    String   @map("body_md")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([pageId, createdAt, id])
+  @@map("page_revisions")
+}
+
+/// Page comment with resolved @email mentions (user ids, members only).
+model PageComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  pageId    String   @map("page_id") @db.Uuid
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  authorId  String   @map("author_id") @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  mentions  String[] @default([])
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([pageId, createdAt, id])
+  @@map("page_comments")
+}
+
+/// Issue template (Step 7g): reusable title/description/priority/estimate/
+/// type/labels/custom-values bundle; instantiating creates a normal issue.
+model IssueTemplate {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name         String
+  title        String
+  description  String   @default("")
+  priority     IssuePriority @default(none)
+  estimate     Int?
+  issueTypeId  String?  @map("issue_type_id") @db.Uuid
+  issueType    ProjectIssueType? @relation(fields: [issueTypeId], references: [id], onDelete: SetNull)
+  labelIds     Json     @default("[]") @map("label_ids")
+  customValues Json     @default("{}") @map("custom_values")
+  createdById  String   @map("created_by_id") @db.Uuid
+  createdBy    User     @relation("TemplateCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, name])
+  @@map("issue_templates")
+}
+
+/// Recurring issue rule (Step 7g): the core-api scheduler creates one issue
+/// per due slot; RecurringIssueRun's unique (rule, slot) makes it idempotent
+/// across restarts and multi-instance schedulers.
+model RecurringIssueRule {
+  id           String     @id @default(uuid()) @db.Uuid
+  projectId    String     @map("project_id") @db.Uuid
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title        String
+  description  String     @default("")
+  priority     IssuePriority @default(none)
+  estimate     Int?
+  assigneeId   String?    @map("assignee_id") @db.Uuid
+  issueTypeId  String?    @map("issue_type_id") @db.Uuid
+  issueType    ProjectIssueType? @relation(fields: [issueTypeId], references: [id], onDelete: SetNull)
+  labelIds     Json       @default("[]") @map("label_ids")
+  customValues Json       @default("{}") @map("custom_values")
+  recurrence   Recurrence
+  timeOfDay    String     @default("09:00") @map("time_of_day")
+  timezone     String     @default("UTC")
+  enabled      Boolean    @default(true)
+  nextRunAt    DateTime   @map("next_run_at")
+  lastRunSlot  String?    @map("last_run_slot")
+  createdById  String     @map("created_by_id") @db.Uuid
+  createdBy    User       @relation("RecurringCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  runs         RecurringIssueRun[]
+
+  @@index([nextRunAt, enabled])
+  @@map("recurring_issue_rules")
+}
+
+model RecurringIssueRun {
+  id        String   @id @default(uuid()) @db.Uuid
+  ruleId    String   @map("rule_id") @db.Uuid
+  rule      RecurringIssueRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  slot      String
+  issueId   String?  @map("issue_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([ruleId, slot])
+  @@map("recurring_issue_runs")
+}
+
+/// Automation rule (Step 7g): trigger + equals-conditions → actions,
+/// evaluated synchronously after the triggering mutation commits.
+/// Conditions/actions are JSON validated in the route (shapes in CONTRACTS).
+model AutomationRule {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  trigger     String
+  conditions  Json     @default("{}")
+  actions     Json     @default("[]")
+  enabled     Boolean  @default(true)
+  createdById String   @map("created_by_id") @db.Uuid
+  createdBy   User     @relation("AutomationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  runs        AutomationRun[]
+
+  @@map("automation_rules")
+}
+
+model AutomationRun {
+  id              String   @id @default(uuid()) @db.Uuid
+  ruleId          String   @map("rule_id") @db.Uuid
+  rule            AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  projectId       String   @map("project_id") @db.Uuid
+  issueId         String?  @map("issue_id") @db.Uuid
+  trigger         String
+  success         Boolean
+  error           String?
+  actionsApplied  Json     @default("[]") @map("actions_applied")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([projectId, createdAt, id])
+  @@map("automation_runs")
+}
+
+/// Scoped personal API token (Step 7h): only the SHA-256 hash is stored;
+/// scope read|write gates mutations at the auth boundary, expiry/revocation
+/// enforced on every use. Project membership still applies per request.
+model ApiToken {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  tokenHash   String        @unique @map("token_hash")
+  scope       ApiTokenScope @default(read)
+  expiresAt   DateTime?     @map("expires_at")
+  lastUsedAt  DateTime?     @map("last_used_at")
+  revokedAt   DateTime?     @map("revoked_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("api_tokens")
+}
+
+/// Outgoing webhook subscription (Step 7h). `secret` signs payloads
+/// (HMAC-SHA256 hex in X-DevPulse-Signature) and is never serialized.
+model WebhookSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url       String
+  secret    String
+  events    Json     @default("[]")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deliveries WebhookDelivery[]
+  plugin    Plugin?
+
+  @@map("webhook_subscriptions")
+}
+
+/// One delivery attempt series per event per subscription (Step 7h).
+/// status: queued → succeeded | failed (retry pending) | dead (5 attempts).
+model WebhookDelivery {
+  id              String   @id @default(uuid()) @db.Uuid
+  subscriptionId  String   @map("subscription_id") @db.Uuid
+  subscription    WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  projectId       String   @map("project_id") @db.Uuid
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  eventType       String   @map("event_type")
+  payload         Json     @default("{}")
+  status          String   @default("queued")
+  statusCode      Int?     @map("status_code")
+  error           String?
+  attempts        Int      @default(0)
+  nextAttemptAt   DateTime @default(now()) @map("next_attempt_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([status, nextAttemptAt])
+  @@map("webhook_deliveries")
+}
+
+/// Generic inbound webhook hook (Step 7h): external systems create/comment/
+/// resolve issues with a per-hook secret (only its SHA-256 hash is stored).
+model InboundHook {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId       String   @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  secretHash   String   @map("secret_hash")
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  deliveries   InboundDelivery[]
+
+  @@map("inbound_hooks")
+}
+
+model InboundDelivery {
+  id        String   @id @default(uuid()) @db.Uuid
+  hookId    String   @map("hook_id") @db.Uuid
+  hook      InboundHook @relation(fields: [hookId], references: [id], onDelete: Cascade)
+  idemKey   String?  @map("idem_key")
+  action    String
+  issueId   String?  @map("issue_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([hookId, idemKey])
+  @@map("inbound_deliveries")
+}
+
+/// GitHub pull request ↔ issue link (Step 7h), discovered from #refs in
+/// PR title/body; `state` mirrors the PR (open|closed|merged).
+model PullRequestLink {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  prNumber  Int      @map("pr_number")
+  prTitle   String   @map("pr_title")
+  prUrl     String   @map("pr_url")
+  state     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, prNumber, issueId])
+  @@index([issueId])
+  @@map("pull_request_links")
+}
+
+/// (relations for the models above are declared on their owning models)
+
+/// One worklog entry (Timesheets backlog): minutes logged by a user on an
+/// issue for a calendar day (date stored at UTC midnight). Unique per
+/// (user, issue, date) so week grids upsert cell-wise.
+model Worklog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  minutes   Int
+  note      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, issueId, date])
+  @@index([userId, date])
+  @@map("worklogs")
+}
+
+/// Weekly timesheet lifecycle (Timesheets backlog): draft → submitted →
+/// approved → locked (or rejected back to editable draft).
+model TimesheetWeek {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation("TimesheetOwner", fields: [userId], references: [id], onDelete: Cascade)
+  weekStart   DateTime @map("week_start") @db.Date
+  status      String   @default("draft")
+  reviewedById String? @map("reviewed_by_id") @db.Uuid
+  reviewedBy  User?    @relation("TimesheetReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt  DateTime? @map("reviewed_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, weekStart])
+  @@map("timesheet_weeks")
+}
+
+/// Service desk (backlog): one portal per project. Customers outside the
+/// team submit requests without accounts; tickets are ordinary project
+/// issues with requestType/customer/SLA fields.
+model ServiceDesk {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @unique @map("project_id") @db.Uuid
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name         String
+  slug         String   @unique
+  publicSignup Boolean  @default(false) @map("public_signup")
+  enabled      Boolean  @default(true)
+  createdById  String   @map("created_by_id") @db.Uuid
+  createdBy    User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  requestTypes RequestType[]
+
+  @@map("service_desks")
+}
+
+/// Request type + form definition + SLA target (minutes to first response).
+model RequestType {
+  id          String      @id @default(uuid()) @db.Uuid
+  deskId      String      @map("desk_id") @db.Uuid
+  desk        ServiceDesk @relation(fields: [deskId], references: [id], onDelete: Cascade)
+  projectId   String      @map("project_id") @db.Uuid
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String      @default("")
+  formFields  Json        @default("[]") @map("form_fields")
+  slaMinutes  Int?        @map("sla_minutes")
+  enabled     Boolean     @default(true)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  issues      Issue[]
+
+  @@unique([deskId, name])
+  @@map("request_types")
+}
+
+/// Customer-side portal message (authorKind customer|agent mirror).
+/// Agent public comments live in comments; portal thread merges both.
+model PortalMessage {
+  id          String   @id @default(uuid()) @db.Uuid
+  issueId     String   @map("issue_id") @db.Uuid
+  issue       Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  authorKind  String   @map("author_kind")
+  authorName  String   @map("author_name")
+  authorEmail String?  @map("author_email")
+  body        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([issueId, createdAt, id])
+  @@map("portal_messages")
+}
+
+/// ITSM (backlog #3): incident overlay on an issue. Impact×urgency (1–3
+/// each) computes issue priority. MTTA uses issue.firstResponseAt, MTTR
+/// uses resolvedAt − createdAt.
+model Incident {
+  id            String   @id @default(uuid()) @db.Uuid
+  issueId       String   @unique @map("issue_id") @db.Uuid
+  issue         Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  projectId     String   @map("project_id") @db.Uuid
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  impact        Int
+  urgency       Int
+  category      String   @default("")
+  majorIncident Boolean  @default(false) @map("major_incident")
+  detectedAt    DateTime @default(now()) @map("detected_at")
+  resolvedAt    DateTime? @map("resolved_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId, resolvedAt])
+  @@map("incidents")
+}
+
+/// ITSM problem / known-error record with linked incident issues.
+model Problem {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("")
+  status      String   @default("open")
+  rootCause   String   @default("") @map("root_cause")
+  workaround  String   @default("")
+  createdById String   @map("created_by_id") @db.Uuid
+  createdBy   User     @relation("ProblemCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  incidentLinks ProblemIncident[]
+
+  @@index([projectId, status])
+  @@map("problems")
+}
+
+model ProblemIncident {
+  problemId String  @map("problem_id") @db.Uuid
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  issueId   String  @map("issue_id") @db.Uuid
+  issue     Issue   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([problemId, issueId])
+  @@map("problem_incidents")
+}
+
+/// ITSM change request overlay on an issue: CAB approvals (JSON array of
+/// {approverId, decision, comment, at}), scheduled window, PIR record.
+model ChangeRequest {
+  id                  String   @id @default(uuid()) @db.Uuid
+  issueId             String   @unique @map("issue_id") @db.Uuid
+  issue               Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  projectId           String   @map("project_id") @db.Uuid
+  project             Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  changeType          String   @map("change_type")
+  risk                String
+  status              String   @default("proposed")
+  implementationPlan  String   @default("") @map("implementation_plan")
+  backoutPlan         String   @default("") @map("backout_plan")
+  scheduledStart      DateTime? @map("scheduled_start")
+  scheduledEnd        DateTime? @map("scheduled_end")
+  cabApprovals        Json     @default("[]") @map("cab_approvals")
+  pir                 Json?    @map("pir")
+  createdById         String   @map("created_by_id") @db.Uuid
+  createdBy           User     @relation("ChangeCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId, status])
+  @@index([projectId, scheduledStart])
+  @@map("change_requests")
+}
+
+/// Plans (backlog #4): cross-project roadmap. A plan links several
+/// projects; items are dated issues (usually epics) on the timeline.
+/// Scenarios are what-if snapshots of the items with their own dates and
+/// optional weekly capacity (points ≈ issue estimates).
+model Plan {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String   @default("")
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+  createdById String   @map("created_by_id") @db.Uuid
+  createdBy   User     @relation("PlanCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  projects    PlanProject[]
+  items       PlanItem[]
+  scenarios   PlanScenario[]
+
+  @@map("plans")
+}
+
+model PlanProject {
+  planId    String   @map("plan_id") @db.Uuid
+  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([planId, projectId])
+  @@map("plan_projects")
+}
+
+model PlanItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  planId       String   @map("plan_id") @db.Uuid
+  plan         Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  issueId      String   @map("issue_id") @db.Uuid
+  issue        Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  plannedStart DateTime @map("planned_start") @db.Date
+  plannedEnd   DateTime @map("planned_end") @db.Date
+  notes        String   @default("")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([planId, issueId])
+  @@map("plan_items")
+}
+
+model PlanScenario {
+  id                   String   @id @default(uuid()) @db.Uuid
+  planId               String   @map("plan_id") @db.Uuid
+  plan                 Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  name                 String
+  capacityPointsPerWeek Int?    @map("capacity_points_per_week")
+  createdById          String   @map("created_by_id") @db.Uuid
+  createdBy            User     @relation("ScenarioCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+  items                PlanScenarioItem[]
+
+  @@map("plan_scenarios")
+}
+
+model PlanScenarioItem {
+  id           String       @id @default(uuid()) @db.Uuid
+  scenarioId   String       @map("scenario_id") @db.Uuid
+  scenario     PlanScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  issueId      String       @map("issue_id") @db.Uuid
+  issue        Issue        @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  plannedStart DateTime     @map("planned_start") @db.Date
+  plannedEnd   DateTime     @map("planned_end") @db.Date
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@unique([scenarioId, issueId])
+  @@map("plan_scenario_items")
+}
+
+/// CMDB/assets (backlog #5): project-scoped asset types (schema = JSON
+/// field list), assets, a dependency graph (from depends-on to), and
+/// asset↔issue links. Impact query BFS-walks the graph in memory.
+model AssetType {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String   @default("")
+  schema      Json     @default("[]")
+  createdById String   @map("created_by_id") @db.Uuid
+  createdBy   User     @relation("AssetTypeCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  assets      Asset[]
+
+  @@unique([projectId, name])
+  @@map("asset_types")
+}
+
+model Asset {
+  id           String     @id @default(uuid()) @db.Uuid
+  projectId    String     @map("project_id") @db.Uuid
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  typeId       String?    @map("type_id") @db.Uuid
+  type         AssetType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  name         String
+  description  String     @default("")
+  status       String     @default("active")
+  location     String     @default("")
+  serialNumber String     @default("") @map("serial_number")
+  attributes   Json       @default("{}")
+  createdById  String     @map("created_by_id") @db.Uuid
+  createdBy    User       @relation("AssetCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  dependsOn    AssetDependency[] @relation("DependsOn")
+  dependedBy   AssetDependency[] @relation("DependedBy")
+  issues       AssetIssue[]
+
+  @@unique([projectId, name])
+  @@index([projectId, status])
+  @@index([projectId, typeId])
+  @@map("assets")
+}
+
+model AssetDependency {
+  id            String @id @default(uuid()) @db.Uuid
+  fromAssetId   String @map("from_asset_id") @db.Uuid
+  fromAsset     Asset  @relation("DependsOn", fields: [fromAssetId], references: [id], onDelete: Cascade)
+  toAssetId     String @map("to_asset_id") @db.Uuid
+  toAsset       Asset  @relation("DependedBy", fields: [toAssetId], references: [id], onDelete: Cascade)
+  type          String @default("depends_on")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@unique([fromAssetId, toAssetId, type])
+  @@map("asset_dependencies")
+}
+
+model AssetIssue {
+  id        String   @id @default(uuid()) @db.Uuid
+  assetId   String   @map("asset_id") @db.Uuid
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  kind      String   @default("related")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([assetId, issueId])
+  @@map("asset_issues")
+}
+
+/// Plugins (backlog #6): project-installed, manifest-driven extensions.
+/// No plugin code executes server-side: events reuse the webhook
+/// subscription pipeline (mirror row below, HMAC-signed deliveries) and
+/// API access uses scoped tokens (`dp_plg_…`, hashed at rest) acting as
+/// the issuing user. Panels render as sandboxed iframes in web.
+/// `secret` signs webhook payloads and is never serialized after creation.
+model Plugin {
+  id             String    @id @default(uuid()) @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId         String    @map("user_id") @db.Uuid
+  user           User      @relation("PluginInstaller", fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  version        String
+  description    String    @default("")
+  manifest       Json      @default("{}")
+  webhookUrl     String?   @map("webhook_url")
+  secret         String
+  events         Json      @default("[]")
+  permissions    Json      @default("[]")
+  panels         Json      @default("[]")
+  enabled        Boolean   @default(true)
+  subscriptionId String?   @unique @map("subscription_id")
+  subscription   WebhookSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  tokens         PluginToken[]
+
+  @@unique([projectId, name])
+  @@map("plugins")
+}
+
+model PluginToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  pluginId   String    @map("plugin_id") @db.Uuid
+  plugin     Plugin    @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique @map("token_hash")
+  scopes     Json      @default("[]")
+  expiresAt  DateTime? @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@map("plugin_tokens")
+}
+
+/// Multiple reviewers per issue (Step 7b); assignee stays the single owner.
+/// Any effective project member (incl. viewer/commenter) may review.
+model IssueReviewer {
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([issueId, userId])
+  @@index([userId])
+  @@map("issue_reviewers")
+}
+
+/// Typed issue links (Step 7b). Directional as stored: (source, target,
+/// type) — `blocks` reads "source blocks target", inverse views derive
+/// `blocked_by`. Same-project only (validated in the route), no cycles
+/// in the blocks graph (validated in the route).
+model IssueLink {
+  id             String        @id @default(uuid()) @db.Uuid
+  issueId        String        @map("issue_id") @db.Uuid
+  issue          Issue         @relation("LinkSource", fields: [issueId], references: [id], onDelete: Cascade)
+  linkedIssueId  String        @map("linked_issue_id") @db.Uuid
+  linkedIssue    Issue         @relation("LinkTarget", fields: [linkedIssueId], references: [id], onDelete: Cascade)
+  type           IssueLinkType
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  @@unique([issueId, linkedIssueId, type])
+  @@index([linkedIssueId])
+  @@map("issue_links")
+}
+
+/// Project component (Step 7m): a subsystem label issues belong to.
+model Component {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  issues      Issue[]
+
+  @@unique([projectId, name])
+  @@map("components")
+}
+
+/// Release version (Step 7m): issues carry a fix version + affected versions.
+model Version {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String    @default("")
+  releaseDate DateTime? @map("release_date")
+  releasedAt  DateTime? @map("released_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  fixIssues   Issue[]   @relation("FixVersion")
+
+  @@unique([projectId, name])
+  @@map("versions")
+}
+
+/// Issue vote (Step 7m): one per user per issue.
+model IssueVote {
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([issueId, userId])
+  @@map("issue_votes")
+}
+
+/// Snapshot of an issue's title/description before each content edit (Step 7m).
+model IssueRevision {
+  id          String   @id @default(uuid()) @db.Uuid
+  issueId     String   @map("issue_id") @db.Uuid
+  issue       Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  editorId    String   @map("editor_id") @db.Uuid
+  editor      User     @relation(fields: [editorId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([issueId, createdAt, id])
+  @@map("issue_revisions")
+}
+
+/// Public share link (Step 7m): hashed token, expiring, revocable; resolves
+/// to one issue or page for read-only public access.
+model ShareLink {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issueId     String?   @map("issue_id") @db.Uuid
+  issue       Issue?    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  pageId      String?   @map("page_id") @db.Uuid
+  page        Page?     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime? @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String    @map("created_by_id") @db.Uuid
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("share_links")
+}
+
+/// Workspace-scoped activity (Step 7m): member/workspace events that have
+/// no project to attach to (project events stay in ProjectActivity).
+model WorkspaceActivity {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actorId     String?   @map("actor_id") @db.Uuid
+  actor       User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  type        String
+  subjectType String?   @map("subject_type")
+  subjectId   String?   @map("subject_id") @db.Uuid
+  metadata    Json      @default("{}")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt, id])
+  @@map("workspace_activity")
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  parentId  String?  @map("parent_id") @db.Uuid
+  parent    Comment? @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentThread")
+  internal  Boolean  @default(false)
+  authorId  String   @map("author_id") @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([issueId, createdAt])
+  @@map("comments")
+  mentions CommentMention[]
+}
+
+model IssueWatcher {
+  issueId   String   @map("issue_id") @db.Uuid
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([issueId, userId])
+  @@index([userId])
+  @@map("issue_watchers")
+}
+
+model CommentMention {
+  commentId String   @map("comment_id") @db.Uuid
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([commentId, userId])
+  @@index([userId])
+  @@map("comment_mentions")
+}
+
+/// In-app inbox row: written in the mutation's tx (storage/notifications.ts).
+/// issueId SetNull on issue delete — the inbox entry (with issueNumber
+/// snapshot) outlives the issue, like the activity log.
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  type        String
+  projectId   String    @map("project_id") @db.Uuid
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issueId     String?   @map("issue_id") @db.Uuid
+  issue       Issue?    @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  actorId     String?   @map("actor_id") @db.Uuid
+  actor       User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  issueNumber Int?      @map("issue_number")
+  message     String
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt, createdAt, id])
+  @@index([userId, createdAt, id])
+  @@map("notifications")
+}
+
+/// Persistent activity/audit log: one row per meaningful mutation, written in
+/// the same transaction as the change (logging layer over the storage layer).
+/// `metadata` carries ids/counts/enums only — never emails, tokens or bodies.
+model ProjectActivity {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actorId     String?  @map("actor_id") @db.Uuid
+  actor       User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  type        String
+  subjectType String?  @map("subject_type")
+  subjectId   String?  @map("subject_id") @db.Uuid
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([projectId, createdAt, id])
+  @@map("project_activity")
+}
+
+/// Issue attachment metadata. Bytes live in the private object-storage bucket
+/// (MinIO dev / S3 prod); objectKey is random, filename display-only. API
+/// responses never expose bucket/objectKey (serializeAttachment).
+model Attachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issueId      String   @map("issue_id") @db.Uuid
+  issue        Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  uploadedBy   User     @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  bucket       String
+  objectKey    String   @unique @map("object_key")
+  filename     String
+  contentType  String   @map("content_type")
+  sizeBytes    Int      @map("size_bytes")
+  sha256       String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([issueId, createdAt])
+  @@map("attachments")
+}
+
+/// Platform-admin identities (admin BFF operators) — separate from project
+/// Users/Roles by design. Credentials verify only through core-api internal
+/// endpoints (ADMIN_INTERNAL_TOKEN); passwordHash never leaves the server.
+model PlatformAdmin {
+  id           String             @id @default(uuid()) @db.Uuid
+  username     String             @unique
+  displayName  String?            @map("display_name")
+  passwordHash String             @map("password_hash")
+  role         PlatformAdminRole  @default(viewer)
+  disabledAt   DateTime?          @map("disabled_at")
+  lastLoginAt  DateTime?          @map("last_login_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  @@map("platform_admins")
+}
+
+/// Append-only admin audit trail: logins are NOT recorded (auth logs are
+/// operational, log-service), but every admin-management change and every
+/// BFF mutation (job retry, event reprocess) writes one row via the internal
+/// endpoint. actorUsername is a snapshot so the trail survives renames.
+model AdminAuditEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorAdminId  String?  @map("actor_admin_id") @db.Uuid
+  actorUsername String   @map("actor_username")
+  action        String
+  targetType    String?  @map("target_type")
+  targetId      String?  @map("target_id")
+  metadata      Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt, id])
+  @@map("admin_audit_events")
+}
+
+/// Saved issue-list/board view (Step 7a): a named filter set owned by one
+/// user; optionally shared read-only with all project members. `query`
+/// carries the same filter fields as GET issues (validated in the route).
+model SavedView {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  query     Json     @default("{}")
+  shared    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId, userId])
+  @@map("saved_views")
+}
+
+// NOTE: the `jobs` table is owned by job-queue (sqlx migrations, CONTRACTS §3).
+// Prisma must NEVER declare it here — core-api only INSERTs via raw SQL.

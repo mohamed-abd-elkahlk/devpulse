@@ -1,0 +1,68 @@
+// Alloy ships the central log files (written by scripts/dev.mjs tee'ing
+// every host-run service's stdout) into Loki.
+//
+// Why files at all: in dev, services run on the host (tsx watch / cargo
+// run), so a container cannot see their stdout. The tee'd logs/*.log are
+// the spool. In a containerized deploy, delete the file source and use
+// discovery.docker instead — same labels, no files.
+//
+// Labels: ONLY `service`, derived from the filename (rotation suffixes
+// like core-api-1735123456.log collapse to "core-api"). request_id, level
+// and event are parsed into structured metadata (Loki 3.x), never labels:
+// unique ids as labels would destroy Loki's index cardinality.
+
+// File discovery per current Alloy docs: local.file_match expands the glob
+// (picking up rotated files too), discovery.relabel derives the low-
+// cardinality `service` label from the filename and drops the noisy
+// built-in `filename` label.
+local.file_match "logs" {
+  path_targets = [{ __path__ = "/var/log/devpulse/*.log" }]
+  sync_period  = "10s"
+}
+
+discovery.relabel "logs" {
+  targets = local.file_match.logs.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/([a-z]+(?:-[a-z]+)?)(?:-[0-9]+)?\\.log"
+    target_label  = "service"
+  }
+
+  rule {
+    action = "labeldrop"
+    regex  = "filename"
+  }
+}
+
+loki.source.file "devpulse" {
+  targets       = discovery.relabel.logs.output
+  tail_from_end = true
+  forward_to    = [loki.process.parse.receiver]
+}
+
+loki.process "parse" {
+  // Node services (Pino): top-level request_id / level / event.
+  stage.json {
+    expressions = {
+      level      = "level",
+      request_id = "request_id",
+      event      = "event",
+    }
+  }
+
+  // Rust services (tracing JSON): fields nested under `fields`.
+  stage.json {
+    expressions = {
+      request_id = "fields.request_id",
+    }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

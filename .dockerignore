@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/.next
+**/dist
+**/target
+logs
+*.log
+coverage
+docs/logging-architecture.html
+docs/logging-*.png
+.env
+.env.*
+!.env.example

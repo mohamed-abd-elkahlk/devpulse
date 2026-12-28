@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly rebuild + vulnerability scan so pinned bases get re-verified
+    # even when no code changes (digests themselves are bumped by Renovate).
+    - cron: "0 6 * * 1"
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+        env:
+          POSTGRES_USER: devpulse
+          POSTGRES_PASSWORD: devpulse
+          POSTGRES_DB: devpulse_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U devpulse -d devpulse_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://devpulse:devpulse@localhost:5432/devpulse_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @devpulse/core-api --filter @devpulse/webhook-api --filter @devpulse/web --filter @devpulse/admin run lint
+      - run: pnpm --filter @devpulse/core-api --filter @devpulse/webhook-api --filter @devpulse/web --filter @devpulse/admin run typecheck
+      # vitest exits non-zero when no test files are found (passWithNoTests defaults false),
+      # which is the zero-test guard for Phase 0.
+      - run: pnpm --filter @devpulse/core-api --filter @devpulse/webhook-api --filter @devpulse/web --filter @devpulse/admin run test
+      - run: pnpm --filter @devpulse/web exec playwright install chromium
+      - run: pnpm --filter @devpulse/web run test:e2e
+      - run: pnpm --filter @devpulse/admin run test:e2e
+
+  rust:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+        env:
+          POSTGRES_USER: devpulse
+          POSTGRES_PASSWORD: devpulse
+          POSTGRES_DB: devpulse_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U devpulse -d devpulse_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.24@sha256:3ad9483ac2dea937ae402b95435ab12c3355d2373a1002a49491db0be536d8fa
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      TEST_DATABASE_URL: postgres://devpulse:devpulse@localhost:5432/devpulse_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+      - run: cargo fmt --manifest-path services/job-queue/Cargo.toml -- --check
+      - run: cargo fmt --manifest-path services/ws-service/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path services/job-queue/Cargo.toml --all-targets -- -D warnings
+      - run: cargo clippy --manifest-path services/ws-service/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path services/job-queue/Cargo.toml
+      - run: cargo test --manifest-path services/ws-service/Cargo.toml
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && docker compose config -q
+      - run: docker compose up -d postgres redis mailpit
+      - name: Wait for Postgres and Redis healthchecks
+        run: |
+          for i in $(seq 1 30); do
+            status="$(docker compose ps postgres --format json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Health",""))' 2>/dev/null || true)"
+            [ "$status" = "healthy" ] && break
+            sleep 2
+          done
+          docker compose exec -T postgres pg_isready -U devpulse
+          docker compose exec -T redis redis-cli ping
+      - name: Bootstrap creates the test database
+        run: ./scripts/bootstrap-db.sh && docker compose exec -T postgres psql -U devpulse -d postgres -tAc "SELECT datname FROM pg_database WHERE datname = 'devpulse_test'"
+
+  docker:
+    name: Docker images (build, scan${{ github.ref_type == 'tag' && ', push' || '' }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: core-api, file: "services/core-api/Dockerfile" }
+          - { name: webhook-api, file: "services/webhook-api/Dockerfile" }
+          - { name: ws-service, file: "services/ws-service/Dockerfile" }
+          - { name: job-queue, file: "services/job-queue/Dockerfile" }
+          - { name: web, file: "apps/web/Dockerfile" }
+          - { name: admin, file: "apps/admin/Dockerfile" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.name }}
+          tags: |
+            type=sha
+            type=semver,pattern={{version}}
+          flavor: |
+            latest=false
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: ${{ startsWith(github.ref, 'refs/tags/') }}
+          load: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=https://example.com
+            NEXT_PUBLIC_WS_URL=wss://example.com
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.meta.outputs.tags }}
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: trivy-${{ matrix.name }}

@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Job Queue Lifecycle (CONTRACTS §3)",
+    "quality_profile": "showcase",
+    "viewBox": [980, 566],
+    "views": [
+      { "id": "happy-path", "label": "Happy path", "focus": ["queued", "running_state", "handler", "succeeded"], "note": "Claim with SKIP LOCKED, send via SMTP, mark succeeded." },
+      { "id": "retry-recovery", "label": "Retry and crash recovery", "focus": ["handler", "retrying", "queued", "running_state", "stale"], "note": "Backoff requeue and the stale-job reaper; neither double-counts attempts." },
+      { "id": "dead-letter", "label": "Dead letter and admin retry", "focus": ["handler", "dead", "queued"], "note": "Exhausted or unknown jobs dead-letter; an operator can retry them." }
+    ]
+  },
+  "lanes": [
+    { "id": "main", "label": "Job lifecycle" },
+    { "id": "recovery", "label": "Retry + crash recovery + dead letter" }
+  ],
+  "states": [
+    { "id": "queued", "type": "start", "label": "queued", "sublabel": "run_at due, in jobs table", "lane": "main", "col": 0, "step": "01", "tag": "entry" },
+    { "id": "running_state", "type": "active", "label": "running", "sublabel": "attempts++ on claim", "lane": "main", "col": 1, "step": "02", "tag": "locked" },
+    { "id": "handler", "type": "decision", "label": "handler result", "sublabel": "SMTP send outcome", "lane": "main", "col": 2, "step": "03", "tag": "check" },
+    { "id": "succeeded", "type": "success", "label": "succeeded", "sublabel": "completed_at set", "lane": "main", "col": 3, "step": "04", "tag": "done" },
+    { "id": "retrying", "type": "waiting", "label": "retry scheduled", "sublabel": "base*2^(attempts-1) + jitter", "lane": "recovery", "col": 1, "tag": "backoff" },
+    { "id": "stale", "type": "failure", "label": "stale running", "sublabel": "worker crashed mid-job", "lane": "recovery", "col": 0, "tag": "reaper" },
+    { "id": "dead", "type": "failure", "label": "dead", "sublabel": "attempts >= max_attempts", "lane": "recovery", "col": 2, "tag": "terminal" }
+  ],
+  "transitions": [
+    { "id": "claim", "from": "queued", "to": "running_state", "label": "claim: FOR UPDATE SKIP LOCKED", "labelDy": -30 },
+    { "id": "execute", "from": "running_state", "to": "handler", "label": "execute handler", "labelDy": 55 },
+    { "id": "success", "from": "handler", "to": "succeeded", "label": "SMTP accepted", "variant": "emphasis", "labelDy": 55 },
+    { "id": "retry", "from": "handler", "to": "retrying", "label": "error, attempts < max", "variant": "security", "fromSide": "bottom", "toSide": "top", "labelDy": 24 },
+    { "id": "retry-due", "from": "retrying", "to": "queued", "label": "run_at reached", "fromSide": "bottom", "toSide": "left", "via": [[556, 405], [55, 405], [55, 157]], "labelSegment": 1 },
+    { "id": "crash", "from": "running_state", "to": "stale", "label": "visibility timeout 120s", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "via": [[248, 232], [402, 232]], "labelSegment": 1 },
+    { "id": "reap", "from": "stale", "to": "queued", "label": "reaper requeues, no attempt++", "fromSide": "left", "toSide": "bottom", "via": [[110, 307], [110, 215], [94, 215]], "labelAt": [180, 292] },
+    { "id": "exhausted", "from": "handler", "to": "dead", "label": "exhausted or unknown type", "variant": "security", "fromSide": "top", "toSide": "top", "via": [[402, 80], [805, 80], [805, 240], [710, 240]] },
+    { "id": "admin-retry", "from": "dead", "to": "queued", "label": "admin retry: attempts = 0", "variant": "emphasis", "fromSide": "bottom", "toSide": "left", "via": [[710, 430], [25, 430], [25, 157]], "labelAt": [420, 448] }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Claim once, exactly",
+      "items": [
+        "SKIP LOCKED: N workers never double-process a job",
+        "attempts++ on claim: max tries, then dead"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Failure is scheduled, not spun",
+      "items": [
+        "Backoff: min(cap, base*2^(attempts-1)) + jitter",
+        "Reaper + idempotent handlers (at-least-once)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Dead means operator-visible",
+      "items": [
+        "Unknown types dead-letter immediately",
+        "Admin retry resets attempts; /stats uses completed_at"
+      ]
+    }
+  ]
+}

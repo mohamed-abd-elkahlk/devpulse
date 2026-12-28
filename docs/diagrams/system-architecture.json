@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DevPulse System Architecture",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      640
+    ],
+    "views": [
+      {
+        "id": "request-path",
+        "label": "User request path",
+        "focus": [
+          "web",
+          "core",
+          "postgres"
+        ],
+        "note": "Web talks REST to core-api, the source of truth."
+      },
+      {
+        "id": "realtime",
+        "label": "Realtime path",
+        "focus": [
+          "core",
+          "redis",
+          "ws",
+          "web"
+        ],
+        "note": "Publish after commit, fan out per project room, refetch."
+      },
+      {
+        "id": "async-and-ingress",
+        "label": "Jobs + GitHub ingress",
+        "focus": [
+          "github",
+          "webhook",
+          "jobqueue",
+          "mailpit",
+          "postgres"
+        ],
+        "note": "Verified webhooks in, transactional jobs out to Mailpit."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub",
+      "sublabel": "issues events",
+      "pos": [
+        30,
+        70
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "untrusted"
+    },
+    {
+      "id": "webhook",
+      "type": "backend",
+      "label": "webhook-api",
+      "sublabel": "Node :4300",
+      "pos": [
+        300,
+        70
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "HMAC gate"
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "core-api",
+      "sublabel": "Node :4000",
+      "pos": [
+        570,
+        70
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "source of truth"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "Postgres",
+      "sublabel": ":5432",
+      "pos": [
+        840,
+        70
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "web",
+      "sublabel": "Next.js :3000",
+      "pos": [
+        30,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "ws",
+      "type": "backend",
+      "label": "ws-service",
+      "sublabel": "Rust :4200",
+      "pos": [
+        840,
+        450
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "rooms \u00b7 membership via core"
+    },
+    {
+      "id": "redis",
+      "type": "messagebus",
+      "label": "Redis",
+      "sublabel": "pub/sub :6379",
+      "pos": [
+        840,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "mailpit",
+      "type": "external",
+      "label": "Mailpit",
+      "sublabel": "SMTP dev :1025",
+      "pos": [
+        570,
+        450
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "admin + BFF",
+      "sublabel": "Next.js :3001",
+      "pos": [
+        30,
+        450
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "token server-side"
+    },
+    {
+      "id": "jobqueue",
+      "type": "backend",
+      "label": "job-queue",
+      "sublabel": "Rust :4100",
+      "pos": [
+        300,
+        450
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "SKIP LOCKED"
+    }
+  ],
+  "connections": [
+    {
+      "id": "gh-webhook",
+      "from": "github",
+      "to": "webhook",
+      "label": "POST /webhooks/github \u00b7 HMAC",
+      "variant": "security",
+      "labelDy": -26
+    },
+    {
+      "id": "webhook-core",
+      "from": "webhook",
+      "to": "core",
+      "label": "POST /internal issues-sync",
+      "variant": "security",
+      "labelDy": -26
+    },
+    {
+      "id": "webhook-pg",
+      "from": "webhook",
+      "to": "postgres",
+      "label": "github_events log",
+      "fromSide": "top",
+      "toSide": "top",
+      "via": [
+        [
+          375,
+          40
+        ],
+        [
+          915,
+          40
+        ]
+      ]
+    },
+    {
+      "id": "web-core",
+      "from": "web",
+      "to": "core",
+      "label": "REST \u00b7 JWT (15m) + refresh cookie",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          105,
+          380
+        ],
+        [
+          645,
+          380
+        ]
+      ],
+      "labelSegment": 1
+    },
+    {
+      "id": "core-pg",
+      "from": "core",
+      "to": "postgres",
+      "label": "domain tx + INSERT jobs (same tx)",
+      "labelDy": -26
+    },
+    {
+      "id": "core-redis",
+      "from": "core",
+      "to": "redis",
+      "label": "PUBLISH after commit",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left",
+      "via": [
+        [
+          780,
+          102
+        ],
+        [
+          780,
+          292
+        ]
+      ]
+    },
+    {
+      "id": "redis-ws",
+      "from": "redis",
+      "to": "ws",
+      "label": "subscribe devpulse.events",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "via": [
+        [
+          915,
+          380
+        ]
+      ]
+    },
+    {
+      "id": "ws-web",
+      "from": "web",
+      "to": "ws",
+      "label": "WS ticket + live events",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "via": [
+        [
+          105,
+          400
+        ],
+        [
+          760,
+          400
+        ],
+        [
+          760,
+          482
+        ]
+      ],
+      "labelSegment": 1,
+      "labelDy": 18
+    },
+    {
+      "id": "jobs-pg",
+      "from": "jobqueue",
+      "to": "postgres",
+      "label": "SKIP LOCKED claim + status API reads",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          375,
+          560
+        ],
+        [
+          1010,
+          560
+        ],
+        [
+          1010,
+          190
+        ],
+        [
+          915,
+          190
+        ]
+      ]
+    },
+    {
+      "id": "jobs-mail",
+      "from": "jobqueue",
+      "to": "mailpit",
+      "label": "SMTP",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "admin-jobs",
+      "from": "admin",
+      "to": "jobqueue",
+      "label": "BFF jobs/stats/retry",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Two planes",
+      "items": [
+        "Sync REST for writes; async jobs/events for effects",
+        "Redis pub/sub is best-effort: refetch heals"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One database, clear owners",
+      "items": [
+        "core-api: domain tables (Prisma)",
+        "job-queue: jobs (sqlx) \u00b7 webhook: github_events"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Trust boundaries",
+      "items": [
+        "GitHub ingress verifies HMAC before persisting",
+        "Split internal tokens; admin BFF proxies jobs + webhook APIs"
+      ]
+    }
+  ]
+}

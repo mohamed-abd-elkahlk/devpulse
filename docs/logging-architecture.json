@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DevPulse Logging & Request Tracing",
+    "output": "logging-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "admin", "type": "frontend", "label": "Admin (Next.js)", "sublabel": ":3001 · BFF + Pino", "pos": [230, 110], "size": [150, 60] },
+    { "id": "web", "type": "frontend", "label": "Web (Next.js)", "sublabel": ":3000 · Pino server logs", "pos": [230, 260], "size": [150, 60] },
+    { "id": "webhook", "type": "backend", "label": "webhook-api", "sublabel": ":4300 · Fastify Pino", "pos": [230, 410], "size": [150, 60] },
+    { "id": "core", "type": "backend", "label": "core-api", "sublabel": ":4000 · Fastify Pino", "pos": [450, 260], "size": [150, 60], "tag": "genReqId + ALS" },
+    { "id": "redis", "type": "messagebus", "label": "Redis pub/sub", "sublabel": "devpulse.events", "pos": [670, 110], "size": [140, 60] },
+    { "id": "ws", "type": "backend", "label": "ws-service (Rust)", "sublabel": ":4200 · tracing JSON", "pos": [670, 260], "size": [140, 60], "tag": "connection_id" },
+    { "id": "jobqueue", "type": "backend", "label": "job-queue (Rust)", "sublabel": ":4100 · tracing JSON", "pos": [670, 410], "size": [140, 60] },
+    { "id": "devmjs", "type": "backend", "label": "scripts/dev.mjs", "sublabel": "tees stdout → logs/*.log", "pos": [300, 520], "size": [160, 60] },
+    { "id": "alloy", "type": "backend", "label": "Alloy", "sublabel": "tails spool files", "pos": [500, 520], "size": [140, 60] },
+    { "id": "loki", "type": "database", "label": "Loki", "sublabel": "service label only", "pos": [680, 520], "size": [140, 60], "tag": "request_id = field" },
+    { "id": "grafana", "type": "frontend", "label": "Grafana", "sublabel": ":3031 · DevPulse Logs", "pos": [870, 520], "size": [150, 60] }
+  ],
+  "connections": [
+    { "id": "web-core", "from": "web", "to": "core", "label": "x-request-id header", "variant": "emphasis", "labelDy": -20 },
+    { "id": "admin-core", "from": "admin", "to": "core", "label": "BFF forwards x-request-id", "variant": "dashed", "fromSide": "right", "toSide": "top" },
+    { "id": "webhook-core", "from": "webhook", "to": "core", "label": "internal sync + x-request-id", "variant": "emphasis" },
+    { "id": "core-redis", "from": "core", "to": "redis", "label": "event requestId", "variant": "dashed", "fromSide": "top", "toSide": "left" },
+    { "id": "redis-ws", "from": "redis", "to": "ws", "label": "fan-out", "fromSide": "bottom", "toSide": "top", "labelDy": 24 },
+    { "id": "ws-core", "from": "ws", "to": "core", "label": "x-request-id", "variant": "dashed" },
+    { "id": "core-jobqueue", "from": "core", "to": "jobqueue", "label": "payload request_id", "variant": "dashed", "fromSide": "right", "toSide": "top" },
+    { "id": "core-devmjs", "from": "core", "to": "devmjs", "label": "all services stdout JSON", "fromSide": "bottom", "toSide": "top", "labelDy": -6, "labelDx": 34 },
+    { "id": "devmjs-alloy", "from": "devmjs", "to": "alloy", "label": "tails logs/*.log", "variant": "emphasis", "labelDy": -24 },
+    { "id": "alloy-loki", "from": "alloy", "to": "loki", "label": "push :3100", "labelDy": -24 },
+    { "id": "loki-grafana", "from": "loki", "to": "grafana", "label": "LogQL", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Correlation", "items": ["request_id is a log field (structured metadata), never a Loki label", "Trace one request in Grafana: {service=~\".+\"} |= \"<id>\""] },
+    { "dot": "emerald", "title": "Entry points", "items": ["Browser sends x-request-id per API call; webhooks carry it per delivery", "Admin BFF forwards it upstream; malformed ids are replaced with UUIDs"] },
+    { "dot": "amber", "title": "Async hops", "items": ["WS events carry requestId; ws-tickets carry the reqId claim", "Jobs carry payload request_id; ws sockets log connection_id"] }
+  ]
+}

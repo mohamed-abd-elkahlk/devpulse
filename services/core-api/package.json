@@ -1,0 +1,43 @@
+{
+  "name": "@devpulse/core-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@devpulse/shared-types": "workspace:*",
+    "@fastify/cookie": "^11.0.0",
+    "@fastify/cors": "^11.0.0",
+    "@fastify/multipart": "^10.1.10",
+    "@prisma/client": "^6.19.0",
+    "argon2": "^0.44.0",
+    "fastify": "^5.3.0",
+    "pino": "^10.4.0",
+    "prisma": "^6.19.0",
+    "redis": "^5.5.0",
+    "tsx": "^4.20.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.30.0",
+    "@types/node": "^20.19.0",
+    "@types/pg": "^8.15.0",
+    "eslint": "^9.30.0",
+    "pg": "^8.16.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.36.0",
+    "vitest": "^3.2.0"
+  }
+}

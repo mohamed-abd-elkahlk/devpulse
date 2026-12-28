@@ -1,0 +1,39 @@
+# DevPulse edge proxy (prod compose). SITE_DOMAIN / ADMIN_DOMAIN come from
+# the environment; bare hostnames get automatic HTTPS from Caddy/Let's
+# Encrypt, `http://localhost` stays plain HTTP for local smoke tests.
+{$SITE_DOMAIN:localhost} {
+	handle /api/* {
+		reverse_proxy core-api:4000
+	}
+
+	# Internal APIs are never exposed through the edge proxy.
+	handle /internal/* {
+		respond 404
+	}
+
+	handle /webhooks/* {
+		reverse_proxy webhook-api:4300
+	}
+
+	handle /ws* {
+		reverse_proxy ws-service:4200
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	encode gzip
+	log {
+		output stdout
+	}
+}
+
+{$ADMIN_DOMAIN:admin.localhost} {
+	reverse_proxy admin:3001
+
+	encode gzip
+	log {
+		output stdout
+	}
+}

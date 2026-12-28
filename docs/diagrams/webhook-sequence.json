@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "GitHub Webhook Sequence (CONTRACTS §5)",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [1080, 600],
+    "views": [
+      { "id": "verify-persist", "label": "Verify before persist", "focus": ["github", "webhook", "postgres"], "note": "HMAC over raw bytes first; bad signatures store nothing." },
+      { "id": "sync", "label": "Sync + notify_team", "focus": ["webhook", "core", "postgres"], "note": "Sync enqueues notify_team in the core transaction." },
+      { "id": "failures", "label": "Failure paths", "focus": ["github", "webhook", "core"], "note": "502 makes GitHub redeliver; dedupe makes it safe." }
+    ]
+  },
+  "participants": [
+    { "id": "github", "type": "external", "label": "GitHub", "sublabel": "issues events" },
+    { "id": "webhook", "type": "backend", "label": "webhook-api", "sublabel": ":4300 ingress" },
+    { "id": "postgres", "type": "database", "label": "Postgres", "sublabel": "github_events log" },
+    { "id": "core", "type": "backend", "label": "core-api", "sublabel": "REST :4000" }
+  ],
+  "segments": [
+    { "from": 150, "to": 215, "label": "Verify + persist" },
+    { "from": 225, "to": 365, "label": "Sync + notify" },
+    { "from": 375, "to": 520, "label": "Failure paths" }
+  ],
+  "messages": [
+    { "id": "delivery", "from": "github", "to": "webhook", "y": 170, "label": "POST /webhooks/github (raw body + HMAC)", "variant": "security" },
+    { "id": "insert", "from": "webhook", "to": "postgres", "y": 200, "label": "INSERT received ON CONFLICT DO NOTHING", "variant": "default" },
+    { "id": "sync", "from": "webhook", "to": "core", "y": 230, "label": "POST issues-sync (WEBHOOK token)", "variant": "emphasis" },
+    { "id": "upsert", "from": "core", "to": "postgres", "y": 260, "label": "upsert issue + INSERT notify_team job", "variant": "default" },
+    { "id": "sync-res", "from": "core", "to": "webhook", "y": 290, "label": "201 {issueId, created}", "variant": "return" },
+    { "id": "mark", "from": "webhook", "to": "postgres", "y": 320, "label": "UPDATE status=processed", "variant": "emphasis" },
+    { "id": "ack", "from": "webhook", "to": "github", "y": 350, "label": "200 processed", "variant": "return" },
+    { "id": "unlinked", "from": "webhook", "to": "postgres", "y": 390, "label": "UPDATE failed/unlinked (still 200)", "variant": "dashed" },
+    { "id": "five02", "from": "webhook", "to": "github", "y": 420, "label": "502 on core failure → redelivery", "variant": "security" },
+    { "id": "redeliver", "from": "github", "to": "webhook", "y": 450, "label": "redelivery (same delivery id)", "variant": "dashed" },
+    { "id": "reprocess", "from": "webhook", "to": "core", "y": 480, "label": "reprocess sync (idempotent upsert)", "variant": "dashed" },
+    { "id": "reprocess-ack", "from": "webhook", "to": "github", "y": 510, "label": "200 processed", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "webhook", "from": 165, "to": 515, "type": "backend" },
+    { "participant": "postgres", "from": 195, "to": 325, "type": "database" },
+    { "participant": "core", "from": 225, "to": 295, "type": "backend" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Verify before persist", "items": ["HMAC over raw bytes, constant-time compare", "Bad signature: 401 and no row is stored"] },
+    { "dot": "emerald", "title": "Sync is one transaction", "items": ["Core upserts the issue and enqueues notify_team together", "Worker emails all project members (snapshot)"] },
+    { "dot": "rose", "title": "Failures are replayable", "items": ["502 makes GitHub redeliver the same delivery", "Dedupe + idempotent upsert make retries safe"] }
+  ]
+}

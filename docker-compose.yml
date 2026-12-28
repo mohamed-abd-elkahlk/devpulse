@@ -1,0 +1,92 @@
+services:
+  postgres:
+    image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-devpulse}
+      # dev-only default; set a real POSTGRES_PASSWORD in .env outside localhost dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpulse}
+      POSTGRES_DB: ${POSTGRES_DB:-devpulse}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-devpulse}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mailpit:            # fake SMTP + web UI at http://localhost:8025
+    image: axllent/mailpit:v1.24@sha256:3ad9483ac2dea937ae402b95435ab12c3355d2373a1002a49491db0be536d8fa
+    ports: ["1025:1025", "8025:8025"]
+  # Object storage for issue attachments (core-api S3 client; MinIO dev / S3 prod).
+  # Opt-in: docker compose --profile storage up -d minio && ./scripts/minio-init.sh
+  # API :9000, console :9001. Dev root credentials only — in prod the app uses
+  # its own least-privilege bucket credentials (STORAGE_ACCESS_KEY/SECRET_KEY).
+  # Self-hosted git forge (backlog #7): we integrate, we do not build a forge.
+  # Opt-in: docker compose --profile forge up -d forgejo
+  # Then create a repo/owner at http://localhost:${FORGE_PORT:-3030}, link it in
+  # Project Settings, and add a webhook -> http://host.docker.internal:4300/webhooks/forgejo
+  # (secret: FORGE_WEBHOOK_SECRET, events: issues + pull requests).
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:latest # TODO pin version+digest (registry unreachable from dev sandbox when pinned)
+    profiles: ["forge"]
+    environment:
+      FORGEJO__server__DOMAIN: localhost
+      FORGEJO__server__ROOT_URL: http://localhost:${FORGE_PORT:-3030}/
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+    ports: ["${FORGE_PORT:-3030}:3000"]
+    volumes: ["forgejodata:/data"]
+  # Observability (replaces log-service): Alloy tails the tee'd logs/*.log
+  # spool, Loki stores them (service label only; request_id is structured
+  # metadata), Grafana queries them. Opt-in: docker compose --profile observability up -d
+  loki:
+    image: grafana/loki:3.4.2@sha256:58a6c186ce78ba04d58bfe2a927eff296ba733a430df09645d56cdc158f3ba08
+    profiles: ["observability"]
+    command: -config.file=/etc/loki/loki-config.yaml
+    ports: ["${LOKI_PORT:-3100}:3100"]
+    volumes:
+      - ./infra/loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - lokidata:/loki
+  alloy:
+    image: grafana/alloy@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    profiles: ["observability"]
+    command: run /etc/alloy/config.alloy --storage.path=/var/lib/alloy/data
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./logs:/var/log/devpulse:ro
+      - alloydata:/var/lib/alloy/data
+    depends_on: [loki]
+  grafana:
+    image: grafana/grafana:12.1.0@sha256:6ac590e7cabc2fbe8d7b8fc1ce9c9f0582177b334e0df9c927ebd9670469440f
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin} # dev default; set a real one outside localhost
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["${GRAFANA_PORT:-3031}:3000"]
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on: [loki]
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7 # upstream minio/minio was withdrawn from Docker Hub+Quay (2026-09); Chainguard rebuild is the documented replacement. Dev-only: CE is frozen/unpatched upstream, prod uses real S3.
+    profiles: ["storage"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-devpulse}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-devpulse-dev-only}
+    ports: ["${MINIO_PORT:-9000}:9000", "${MINIO_CONSOLE_PORT:-9001}:9001"]
+    volumes: ["miniodata:/data"]
+    command: server /data --console-address ":9001"
+volumes:
+  pgdata:
+  miniodata:
+  forgejodata:
+  lokidata:
+  alloydata:
+  grafanadata:

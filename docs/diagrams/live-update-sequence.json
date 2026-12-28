@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Live Update Sequence (CONTRACTS \u00a72/\u00a74)",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1080,
+      600
+    ],
+    "views": [
+      {
+        "id": "connect",
+        "label": "Ticket connect + subscribe",
+        "focus": [
+          "tab_b",
+          "core",
+          "ws"
+        ],
+        "note": "60s single-use ticket; membership checked fail-closed."
+      },
+      {
+        "id": "live",
+        "label": "Publish to refetch",
+        "focus": [
+          "tab_a",
+          "core",
+          "redis",
+          "ws",
+          "tab_b"
+        ],
+        "note": "Event is a hint; B refetches and renders fresh data."
+      },
+      {
+        "id": "failures",
+        "label": "Failure paths",
+        "focus": [
+          "ws",
+          "tab_b"
+        ],
+        "note": "Resync heals Redis gaps; 4401 and FORBIDDEN reject early."
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "tab_a",
+      "type": "frontend",
+      "label": "Tab A (owner)",
+      "sublabel": "web :3000"
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "core-api",
+      "sublabel": "REST :4000"
+    },
+    {
+      "id": "redis",
+      "type": "messagebus",
+      "label": "Redis",
+      "sublabel": "pub/sub"
+    },
+    {
+      "id": "ws",
+      "type": "backend",
+      "label": "ws-service",
+      "sublabel": ":4200 rooms"
+    },
+    {
+      "id": "tab_b",
+      "type": "frontend",
+      "label": "Tab B (member)",
+      "sublabel": "web :3000"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 275,
+      "label": "Connect + subscribe"
+    },
+    {
+      "from": 285,
+      "to": 420,
+      "label": "Live update"
+    },
+    {
+      "from": 445,
+      "to": 505,
+      "label": "Failure paths"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ticket",
+      "from": "tab_b",
+      "to": "core",
+      "y": 170,
+      "label": "POST /auth/ws-ticket \u2192 60s single-use ticket",
+      "variant": "emphasis"
+    },
+    {
+      "id": "connect",
+      "from": "tab_b",
+      "to": "ws",
+      "y": 199,
+      "label": "WS connect ?ticket= (jti consumed)",
+      "variant": "security"
+    },
+    {
+      "id": "subscribe",
+      "from": "tab_b",
+      "to": "ws",
+      "y": 228,
+      "label": "subscribe {projectId} \u2192 subscribed",
+      "variant": "default"
+    },
+    {
+      "id": "membercheck",
+      "from": "ws",
+      "to": "core",
+      "y": 257,
+      "label": "membership \u2192 200 {role}, fail-closed",
+      "variant": "security"
+    },
+    {
+      "id": "write",
+      "from": "tab_a",
+      "to": "core",
+      "y": 286,
+      "label": "POST issue / comment",
+      "variant": "emphasis"
+    },
+    {
+      "id": "publish",
+      "from": "core",
+      "to": "redis",
+      "y": 315,
+      "label": "PUBLISH after commit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fanout",
+      "from": "redis",
+      "to": "ws",
+      "y": 344,
+      "label": "devpulse.events",
+      "variant": "dashed"
+    },
+    {
+      "id": "push",
+      "from": "ws",
+      "to": "tab_b",
+      "y": 373,
+      "label": "{type:event, ids only}",
+      "variant": "emphasis"
+    },
+    {
+      "id": "refetch",
+      "from": "tab_b",
+      "to": "core",
+      "y": 402,
+      "label": "GET issues (invalidate) \u2192 200 fresh",
+      "variant": "default"
+    },
+    {
+      "id": "resync",
+      "from": "ws",
+      "to": "tab_b",
+      "y": 431,
+      "label": "resync \u2192 B refetches (heals gaps)",
+      "variant": "dashed"
+    },
+    {
+      "id": "close4401",
+      "from": "ws",
+      "to": "tab_b",
+      "y": 460,
+      "label": "close 4401: replayed/expired",
+      "variant": "security"
+    },
+    {
+      "id": "forbidden",
+      "from": "ws",
+      "to": "tab_b",
+      "y": 489,
+      "label": "error FORBIDDEN: non-member",
+      "variant": "security"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "core",
+      "from": 165,
+      "to": 262,
+      "type": "backend"
+    },
+    {
+      "participant": "ws",
+      "from": 194,
+      "to": 495,
+      "type": "backend"
+    },
+    {
+      "participant": "core",
+      "from": 281,
+      "to": 408,
+      "type": "backend"
+    },
+    {
+      "participant": "redis",
+      "from": 310,
+      "to": 350,
+      "type": "messagebus"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ticket, not access token",
+      "items": [
+        "60s single-use ws-ticket (Redis jti)",
+        "Membership checked per subscribe, fail-closed"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Events are hints",
+      "items": [
+        "Publish after commit; payloads carry ids only",
+        "Clients invalidate + refetch \u2014 that is correctness"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failures heal or reject",
+      "items": [
+        "Redis reconnect \u2192 resync \u2192 refetch",
+        "Replayed ticket \u2192 4401; non-member \u2192 FORBIDDEN"
+      ]
+    }
+  ]
+}
