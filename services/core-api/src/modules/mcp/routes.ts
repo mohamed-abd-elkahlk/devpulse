@@ -11,7 +11,7 @@ import {
   requirePermission,
 } from "../../lib/authz.js";
 import { ApiError, validationError } from "../../lib/errors.js";
-import { cursorWhere, decodeCursor, encodeCursor, parseLimit } from "../../lib/pagination.js";
+import { cursorWhere, decodeCursor, encodeCursor } from "../../lib/pagination.js";
 import { serializeIssue, serializeProject } from "../../lib/serialize.js";
 import { makeAuthenticate } from "../../plugins/authenticate.js";
 import { recordActivity } from "../../storage/activity.js";

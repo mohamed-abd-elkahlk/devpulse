@@ -20,7 +20,6 @@ describe("integrations (Step 7h)", () => {
   let ctx: TestApp;
   let owner: RegisteredUser;
   let member: RegisteredUser;
-  let outsider: RegisteredUser;
   let projectId: string;
   let server: Server | null = null;
 
@@ -45,7 +44,6 @@ describe("integrations (Step 7h)", () => {
     await resetDb(ctx.prisma);
     owner = await registerUser(ctx.app, "owner@example.com", "Owner");
     member = await registerUser(ctx.app, "member@example.com", "Member");
-    outsider = await registerUser(ctx.app, "outsider@example.com", "Outsider");
     projectId = (await makeProject(ctx.app, owner)).id;
     await addMember(ctx.app, owner, projectId, member.email);
   });

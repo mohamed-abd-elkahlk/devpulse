@@ -3,7 +3,6 @@ import type { AutomationRule, PrismaClient } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
-  AUTOMATION_ACTION_TYPES,
   AUTOMATION_TRIGGERS,
   ISSUE_PRIORITIES,
   ISSUE_STATUSES,
@@ -19,7 +18,7 @@ import { notFound, validationError } from "../../lib/errors.js";
 import { cursorWhere, decodeCursor, encodeCursor, parseLimit } from "../../lib/pagination.js";
 import { parseBody } from "../../lib/validate.js";
 import { makeAuthenticate } from "../../plugins/authenticate.js";
-import type { AutomationAction, AutomationConditions } from "../../lib/automation.js";
+import type { AutomationAction } from "../../lib/automation.js";
 
 /**
  * Automation rule definitions + run history (Step 7g). Execution lives in

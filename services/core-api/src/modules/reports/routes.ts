@@ -80,7 +80,11 @@ export function registerReportRoutes(
         .filter((s) => s.score > 0)
         .sort((a, b) => b.score - a.score || b.createdAt.getTime() - a.createdAt.getTime())
         .slice(0, 10)
-        .map(({ createdAt: _createdAt, ...rest }) => rest);
+        .map((s) => {
+          const { createdAt: _createdAt, ...rest } = s;
+          void _createdAt;
+          return rest;
+        });
       return reply.send({ items: scored });
     },
   );

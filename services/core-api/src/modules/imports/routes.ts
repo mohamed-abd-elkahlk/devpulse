@@ -9,7 +9,7 @@ import {
   requireMembership,
   requirePermission,
 } from "../../lib/authz.js";
-import { notFound, validationError } from "../../lib/errors.js";
+import { validationError } from "../../lib/errors.js";
 import { parseBody } from "../../lib/validate.js";
 import { makeAuthenticate } from "../../plugins/authenticate.js";
 import { recordActivity } from "../../storage/activity.js";
