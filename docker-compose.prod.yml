@@ -128,7 +128,7 @@ services:
     restart: unless-stopped
 
   migrate-jobs:
-    image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
     <<: *app-hardening
     environment:
       DATABASE_URL: postgres://devpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/devpulse
@@ -280,7 +280,7 @@ services:
   #   # failover: docker exec devpulse-postgres-replica-1 pg_ctl promote (as postgres user)
   postgres-replica:
     profiles: ["replication"]
-    image: postgres:16.4@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
     entrypoint: ["/bin/sh", "/usr/local/bin/replica-entrypoint.sh"]
     environment:
       PGPRIMARY_HOST: postgres
@@ -288,7 +288,7 @@ services:
       PGREPLICA_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD is required}
       PGPASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD is required}
     volumes:
-      - replica-data:/var/lib/postgresql/data
+      - replica-data:/var/lib/postgresql
       - ./infra/postgres-replica/entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
     depends_on:
       postgres:

@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { PROJECT_ROLES, PROJECT_VISIBILITIES, TERMINOLOGIES } from "@devpulse/shared-types";
 import { defaultKeyPrefix } from "../../lib/issueKeys.js";
@@ -19,6 +19,7 @@ import {
   requireWorkspaceMembership,
 } from "../../lib/authz.js";
 import { ApiError, conflict, forbidden, notFound, validationError } from "../../lib/errors.js";
+import { cacheKey, type RedisCache } from "../../lib/cache.js";
 import { enqueueSendEmail } from "../../lib/jobs.js";
 import { cursorWhere, decodeCursor, encodeCursor, parseLimit } from "../../lib/pagination.js";
 import {
@@ -97,9 +98,13 @@ function isUniqueViolation(err: unknown): boolean {
 
 export function registerProjectRoutes(
   app: FastifyInstance,
-  deps: { prisma: PrismaClient; config: Config },
+  deps: { prisma: PrismaClient; config: Config; cache?: RedisCache },
 ): void {
-  const { prisma, config } = deps;
+  const { prisma, config, cache } = deps;
+  const projectKey = (id: string) => cacheKey("project", id);
+  const membersKey = (id: string) => cacheKey("project-members", id);
+  const PROJECT_TTL_SEC = 300;
+  const MEMBERS_TTL_SEC = 60;
   const authenticate = makeAuthenticate(config.jwtSecret);
   const base = { preHandler: authenticate };
 
@@ -198,9 +203,13 @@ export function registerProjectRoutes(
 
   app.get<{ Params: { id: string } }>("/api/v1/projects/:id", base, async (req, reply) => {
     await requireMembership(prisma, req.params.id, req.userId);
+    const cached = await cache?.get<ReturnType<typeof serializeProject>>(projectKey(req.params.id));
+    if (cached) return reply.send(cached);
     const project = await prisma.project.findUnique({ where: { id: req.params.id } });
     if (!project) throw notFound("Project not found");
-    return reply.send(serializeProject(project));
+    const payload = serializeProject(project);
+    await cache?.set(projectKey(req.params.id), payload, PROJECT_TTL_SEC);
+    return reply.send(payload);
   });
 
   /** Activity/audit log (member-only; non-members 404 like every project route). */
@@ -285,6 +294,7 @@ export function registerProjectRoutes(
         }
         return updated;
       });
+      await cache?.del(projectKey(req.params.id), membersKey(req.params.id));
       return reply.send(serializeProject(project));
     } catch (err) {
       if (isUniqueViolation(err)) throw conflict("Repository already linked to a project");
@@ -296,6 +306,7 @@ export function registerProjectRoutes(
     const role = await requireMembership(prisma, req.params.id, req.userId);
     requirePermission(role, "project.delete", "Only the project owner can delete this project");
     await prisma.project.delete({ where: { id: req.params.id } });
+    await cache?.del(projectKey(req.params.id), membersKey(req.params.id));
     return reply.status(204).send();
   });
 
@@ -304,6 +315,8 @@ export function registerProjectRoutes(
     base,
     async (req, reply) => {
       await requireMembership(prisma, req.params.id, req.userId);
+      const cachedMembers = await cache?.get<{ items: unknown[] }>(membersKey(req.params.id));
+      if (cachedMembers) return reply.send(cachedMembers);
       const userSelect = {
         id: true, email: true, name: true, title: true, timezone: true, status: true, lastSeenAt: true, avatarKey: true,
       } as const;
@@ -361,12 +374,14 @@ export function registerProjectRoutes(
           .filter((w) => w.assigneeId !== null)
           .map((w) => [w.assigneeId as string, w._count._all]),
       );
-      return reply.send({
+      const payload = {
         items: rows.map((m) => ({
           ...serializeMember(m),
           openIssuesAssigned: openByUser.get(m.userId) ?? 0,
         })),
-      });
+      };
+      await cache?.set(membersKey(req.params.id), payload, MEMBERS_TTL_SEC);
+      return reply.send(payload);
     },
   );
 
@@ -398,6 +413,7 @@ export function registerProjectRoutes(
         });
         return created;
       });
+      await cache?.del(membersKey(req.params.id));
       return reply.status(201).send(serializeMember(member));
     },
   );
@@ -491,6 +507,7 @@ export function registerProjectRoutes(
       });
 
       if (result.status === "member_added") {
+        await cache?.del(membersKey(req.params.id));
         return reply
           .status(201)
           .send({ status: result.status, member: serializeMember(result.member) });
@@ -656,6 +673,7 @@ export function registerProjectRoutes(
         });
         return next;
       });
+      await cache?.del(membersKey(req.params.id));
       return reply.send(serializeMember(updated));
     },
   );
@@ -685,6 +703,7 @@ export function registerProjectRoutes(
           metadata: { userId: req.params.userId, role: target.role },
         });
       });
+      await cache?.del(membersKey(req.params.id));
       return reply.status(204).send();
     },
   );

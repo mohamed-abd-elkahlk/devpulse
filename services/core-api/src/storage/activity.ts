@@ -1,4 +1,4 @@
-import type { Prisma, ProjectActivity } from "@prisma/client";
+import type { Prisma, ProjectActivity } from "../generated/prisma/client.js";
 import { cursorWhere, encodeCursor, type Cursor } from "../lib/pagination.js";
 import type { Db } from "./db.js";
 

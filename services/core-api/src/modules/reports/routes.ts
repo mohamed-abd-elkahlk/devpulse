@@ -1,8 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import type { Config } from "../../config.js";
 import { requireMembership, requirePermission } from "../../lib/authz.js";
 import { validationError } from "../../lib/errors.js";
+import { cacheKey, type RedisCache } from "../../lib/cache.js";
 import { makeAuthenticate } from "../../plugins/authenticate.js";
 
 /**
@@ -27,7 +28,7 @@ function emptyByStatus(): Record<StatusKey, number> {
 
 export function registerReportRoutes(
   app: FastifyInstance,
-  deps: { prisma: PrismaClient; config: Config },
+  deps: { prisma: PrismaClient; config: Config; cache?: RedisCache },
 ): void {
   const { prisma, config } = deps;
   const authenticate = makeAuthenticate(config.jwtSecret);
@@ -118,6 +119,16 @@ export function registerReportRoutes(
           throw validationError("milestoneId must belong to this project");
         }
       }
+
+      const key = cacheKey(
+        "reports",
+        req.params.id,
+        query.cycleId ?? "-",
+        query.milestoneId ?? "-",
+        days,
+      );
+      const cached = await deps.cache?.get<Record<string, unknown>>(key);
+      if (cached) return reply.send(cached);
 
       const now = Date.now();
       const windowStart = now - days * DAY_MS;
@@ -285,7 +296,7 @@ export function registerReportRoutes(
       const pivot = (map: Map<string | null, Record<StatusKey, number>>) =>
         [...map.entries()].map(([key, counts]) => ({ key, ...counts, total: counts.open + counts.in_progress + counts.done }));
 
-      return reply.send({
+      const payload = {
         projectId: req.params.id,
         cycleId: query.cycleId ?? null,
         milestoneId: query.milestoneId ?? null,
@@ -311,7 +322,9 @@ export function registerReportRoutes(
         cumulativeFlow: flow,
         burndown,
         epics,
-      });
+      };
+      await deps.cache?.set(key, payload, 30);
+      return reply.send(payload);
     },
   );
 }

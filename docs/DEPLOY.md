@@ -111,8 +111,8 @@ per `READYZ_CHECKS`.
 
 One Dockerfile per service (`services/*/Dockerfile`, `apps/*/Dockerfile`),
 built from the repo root; multi-stage, non-root users, healthchecks,
-digest-pinned official bases (`node:22-bookworm-slim`, Rust
-`1.99.1-bookworm` matching `rust-toolchain.toml`, `debian:bookworm-slim`
+digest-pinned official bases (`node:26-bookworm-slim`, Rust
+`1.101.0-bookworm` matching `rust-toolchain.toml`, `debian:bookworm-slim`
 runtime). Dependency manifests are copied and installed/cached (pnpm store
 + cargo registry/target BuildKit mounts) before source is copied.
 Node runtimes are pruned with `pnpm deploy --prod` (no dev tools; `tsx` and

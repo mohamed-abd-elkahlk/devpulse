@@ -5,10 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiRequest } from "./api.js";
 import { queryKeys } from "./query-keys.js";
 import {
-  ProjectEventsConnection,
   WS_BASE_URL,
-  type ServerMessage,
-} from "./ws.js";
+  WS_HEARTBEAT_MS,
+  WS_TYPING_HINT_MS,
+  WS_VIEWING_HINT_MS,
+} from "@/constants/ws";
+import { ProjectEventsConnection } from "./ws.js";
+import type { ServerMessage } from "@/types/ws";
 
 /**
  * Live updates for one project room. Events are invalidation hints only:
@@ -64,7 +67,7 @@ export function useProjectEvents(projectId: string | null): {
           const timer = setTimeout(() => {
             setTypingUserIds((prev) => prev.filter((u) => u !== message.userId));
             typingTimers.current.delete(message.userId);
-          }, 3000);
+          }, WS_TYPING_HINT_MS);
           typingTimers.current.set(message.userId, timer);
         }
       } else if (message.type === "viewing") {
@@ -83,7 +86,7 @@ export function useProjectEvents(projectId: string | null): {
               [issueKey]: (prev[issueKey] ?? []).filter((u) => u !== message.userId),
             }));
             viewingTimers.current.delete(timerKey);
-          }, 12_000);
+          }, WS_VIEWING_HINT_MS);
           viewingTimers.current.set(timerKey, timer);
         }
       } else if (message.type === "resync") {
@@ -116,7 +119,7 @@ export function useProjectEvents(projectId: string | null): {
       void api.heartbeatPresence().catch(() => undefined);
     };
     beat();
-    const beatTimer = setInterval(beat, 30_000);
+    const beatTimer = setInterval(beat, WS_HEARTBEAT_MS);
     // Capture ref values for cleanup (lint: refs may change before cleanup runs).
     const typingTimersAtMount = typingTimers.current;
     const viewingTimersAtMount = viewingTimers.current;

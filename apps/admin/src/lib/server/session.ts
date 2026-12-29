@@ -1,5 +1,8 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { SESSION_COOKIE } from "@/constants/session";
+
+export { SESSION_COOKIE };
 
 /**
  * Why this works (admin session): the cookie carries an HMAC-signed token
@@ -10,7 +13,6 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
  * handler (not just middleware), so a matcher misconfiguration can't become
  * an open proxy to internal APIs. Tamper/expiry tests pin the checks.
  */
-export const SESSION_COOKIE = "dp_admin";
 const HEADER = { alg: "HS256", typ: "admin-session" } as const;
 const TTL_SEC = 8 * 60 * 60;
 

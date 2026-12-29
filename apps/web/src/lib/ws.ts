@@ -6,28 +6,32 @@
  * new ticket via the authenticated API. Events are hints, not truth — every
  * event/resync triggers query invalidation + refetch, which is what makes the
  * best-effort pub/sub design correct (missed events heal on reconnect).
+ *
+ * Types live in @/types/ws and constants in @/constants/ws; both are
+ * re-exported here so existing imports from "./ws.js" keep working.
  */
-export const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:4200";
+import {
+  WS_BASE_URL,
+  WS_RECONNECT_BASE_MS,
+  WS_RECONNECT_JITTER_MS,
+  WS_RECONNECT_MAX_MS,
+} from "@/constants/ws";
+import type {
+  DomainEventLike,
+  ProjectEventsOptions,
+  ServerMessage,
+  SocketCtor,
+  SocketLike,
+} from "@/types/ws";
 
-export interface DomainEventLike {
-  type?: string;
-  projectId?: string;
-  payload?: {
-    issueId?: string;
-    commentId?: string;
-    changes?: unknown;
-  };
-}
-
-export type ServerMessage =
-  | { type: "event"; event: DomainEventLike }
-  | { type: "presence"; projectId: string; userId: string; online: boolean }
-  | { type: "typing"; projectId: string; userId: string; issueId?: string }
-  | { type: "viewing"; projectId: string; userId: string; issueId?: string }
-  | { type: "resync" }
-  | { type: "subscribed"; projectId: string }
-  | { type: "error"; code: string; message: string }
-  | { type: "unknown"; raw: string };
+export { WS_BASE_URL };
+export type {
+  DomainEventLike,
+  ProjectEventsOptions,
+  ServerMessage,
+  SocketCtor,
+  SocketLike,
+} from "@/types/ws";
 
 export function parseServerMessage(data: string): ServerMessage {
   let parsed: unknown;
@@ -79,28 +83,11 @@ export function buildWsUrl(baseUrl: string, ticket: string): string {
 }
 
 export function backoffMs(attempt: number, rand: () => number = Math.random): number {
-  const exponential = Math.min(5000, 250 * 2 ** Math.max(0, attempt));
-  return exponential + Math.floor(rand() * 250);
-}
-
-interface SocketLike {
-  onopen: (() => void) | null;
-  onmessage: ((event: { data: string }) => void) | null;
-  onclose: (() => void) | null;
-  onerror: (() => void) | null;
-  send(data: string): void;
-  close(): void;
-}
-
-export type SocketCtor = new (url: string) => SocketLike;
-
-export interface ProjectEventsOptions {
-  baseUrl: string;
-  projectId: string;
-  fetchTicket: () => Promise<string>;
-  onMessage: (message: ServerMessage) => void;
-  random?: () => number;
-  WebSocketImpl?: SocketCtor;
+  const exponential = Math.min(
+    WS_RECONNECT_MAX_MS,
+    WS_RECONNECT_BASE_MS * 2 ** Math.max(0, attempt),
+  );
+  return exponential + Math.floor(rand() * WS_RECONNECT_JITTER_MS);
 }
 
 export class ProjectEventsConnection {

@@ -1,6 +1,6 @@
 import { issueKeyFor } from "./issueKeys.js";
-import type { PrismaClient, RecurringIssueRule } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { PrismaClient, RecurringIssueRule } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { dedupeAssigned, enqueueNotifyUser } from "./jobs.js";
 import { createLogger } from "./logger.js";
 import { addWatcher, recordNotifications } from "../storage/notifications.js";

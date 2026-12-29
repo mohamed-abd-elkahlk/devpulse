@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { AutomationRule, PrismaClient } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { AutomationRule, PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import {
   AUTOMATION_TRIGGERS,

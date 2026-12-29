@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { CustomField, PrismaClient, ProjectIssueType } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { CustomField, PrismaClient, ProjectIssueType } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { CUSTOM_FIELD_TYPES } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";

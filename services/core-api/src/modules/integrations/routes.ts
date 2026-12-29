@@ -1,8 +1,8 @@
 import { issueKeyFor } from "../../lib/issueKeys.js";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient, WebhookDelivery, WebhookSubscription } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { PrismaClient, WebhookDelivery, WebhookSubscription } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { WEBHOOK_EVENTS } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { PrismaClient } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { createLogger } from "./logger.js";
 
 /**

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { Issue, PrismaClient } from "@prisma/client";
+import type { Issue, PrismaClient } from "../../generated/prisma/client.js";
 import type { Config } from "../../config.js";
 import { requireMembership, requirePermission } from "../../lib/authz.js";
 import { ApiError, forbidden, notFound, validationError } from "../../lib/errors.js";

@@ -7,7 +7,7 @@
 # not read from it yet (see docs/DEPLOY.md "Scaling & replication").
 set -eu
 
-export PGDATA="${PGDATA:-/var/lib/postgresql/data}"
+export PGDATA="${PGDATA:-/var/lib/postgresql/18/docker}"
 export PGPRIMARY_HOST="${PGPRIMARY_HOST:-postgres}"
 export PGREPLICA_USER="${PGREPLICA_USER:-replicator}"
 

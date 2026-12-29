@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient, SavedView } from "@prisma/client";
+import type { PrismaClient, SavedView } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { ISSUE_PRIORITIES, ISSUE_STATUSES } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";

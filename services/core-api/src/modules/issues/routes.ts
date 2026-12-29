@@ -1,7 +1,7 @@
 import { issueKeyFor } from "../../lib/issueKeys.js";
 import type { FastifyInstance } from "fastify";
-import type { Issue, IssueLinkType, IssuePriority, IssueStatus, Label, PrismaClient } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { Issue, IssueLinkType, IssuePriority, IssueStatus, Label, PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { ISSUE_LINK_TYPES, ISSUE_PRIORITIES, ISSUE_STATUSES } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";

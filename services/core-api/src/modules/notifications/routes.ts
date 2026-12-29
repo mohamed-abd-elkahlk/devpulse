@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import type { Config } from "../../config.js";
 import { notFound, validationError } from "../../lib/errors.js";
 import { cursorWhere, decodeCursor, encodeCursor, parseLimit } from "../../lib/pagination.js";

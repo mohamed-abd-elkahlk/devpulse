@@ -5,62 +5,35 @@
  * upstream URLs — those live exclusively in src/lib/server/*. Mutations send
  * the CSRF header the BFF requires (a custom header also forces a CORS
  * preflight cross-origin, which is part of the defence).
+ *
+ * Types live in @/types/admin-api and constants in @/constants/admin-api;
+ * types are re-exported here so existing imports keep working.
  */
-export interface JobView {
-  id: string;
-  type: string;
-  payload: Record<string, unknown>;
-  status: string;
-  attempts: number;
-  max_attempts: number;
-  run_at: string;
-  locked_at: string | null;
-  locked_by: string | null;
-  last_error: string | null;
-  dedupe_key: string | null;
-  completed_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
+import axios from "axios";
+import { ADMIN_CSRF_HEADER, ADMIN_CSRF_VALUE } from "@/constants/admin-api";
+import type {
+  EventView,
+  HealthReport,
+  JobView,
+  Paginated,
+  PlatformAdminView,
+  Stats,
+} from "@/types/admin-api";
 
-export interface EventView {
-  id: string;
-  deliveryId: string;
-  eventType: string;
-  payload: Record<string, unknown>;
-  status: string;
-  reason: string | null;
-  error: string | null;
-  receivedAt: string;
-}
-
-export interface Stats {
-  counts: Record<string, number>;
-  throughput: Array<{ minute: string; succeeded: number; failed: number }>;
-}
-
-export interface HealthReport {
-  services: Array<{ name: string; live: boolean; ready: boolean }>;
-}
-
+export type {
+  EventView,
+  HealthReport,
+  JobView,
+  Paginated,
+  PlatformAdminView,
+  Stats,
+} from "@/types/admin-api";
 export type { PlatformAdminRole } from "@devpulse/shared-types";
 import type { PlatformAdminRole } from "@devpulse/shared-types";
 
-export interface PlatformAdminView {
-  id: string;
-  username: string;
-  displayName: string | null;
-  role: PlatformAdminRole;
-  disabledAt: string | null;
-  lastLoginAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Paginated<T> {
-  items: T[];
-  nextCursor: string | null;
-}
+/** Same-origin BFF client (relative paths). validateStatus keeps the manual
+ *  status→AdminApiError mapping identical to the previous fetch transport. */
+const http = axios.create({ withCredentials: true, validateStatus: () => true });
 
 class AdminApiError extends Error {
   constructor(
@@ -71,19 +44,22 @@ class AdminApiError extends Error {
   }
 }
 
+function bodyOf(data: unknown): Record<string, unknown> | undefined {
+  if (typeof data !== "string") return data as Record<string, unknown> | undefined;
+  return data ? (JSON.parse(data) as Record<string, unknown>) : undefined;
+}
+
 async function request<T>(path: string, init: { method?: string; body?: unknown; csrf?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json" };
-  if (init.body !== undefined) headers["content-type"] = "application/json";
-  if (init.csrf) headers["x-admin-csrf"] = "devpulse-admin";
-  const res = await fetch(path, {
+  if (init.csrf) headers[ADMIN_CSRF_HEADER] = ADMIN_CSRF_VALUE;
+  const res = await http.request({
+    url: path,
     method: init.method ?? "GET",
+    data: init.body,
     headers,
-    credentials: "same-origin",
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
-  const text = await res.text();
-  const body = text ? (JSON.parse(text) as Record<string, unknown>) : undefined;
-  if (!res.ok) {
+  const body = bodyOf(res.data);
+  if (res.status < 200 || res.status >= 300) {
     const err = body?.error as { message?: string } | undefined;
     throw new AdminApiError(res.status, err?.message ?? `Request failed (${res.status})`);
   }
