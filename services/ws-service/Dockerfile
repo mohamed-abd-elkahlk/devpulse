@@ -2,7 +2,7 @@
 # ws-service (Rust). Build context: repo root.
 # Deps-first: dummy lib/main compile all dependencies into the cache mount,
 # then the real source build only recompiles this crate.
-FROM rust:1.99.1-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS builder
+FROM rust:1.101.0-bookworm@sha256:6fab2a61fbff416acfa31f0df299e4a6b377d48a7685932f79e1b947ad83b581 AS builder
 WORKDIR /src
 COPY services/ws-service/Cargo.toml services/ws-service/Cargo.lock ./services/ws-service/
 RUN mkdir -p services/ws-service/src \

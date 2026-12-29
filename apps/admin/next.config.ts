@@ -4,7 +4,6 @@ const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: ["@devpulse/shared-types"],
   reactStrictMode: true,
-  eslint: { ignoreDuringBuilds: true },
   webpack: (config) => {
     config.resolve.extensionAlias = {
       ".js": [".ts", ".tsx", ".js"],

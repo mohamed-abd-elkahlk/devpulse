@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "./storage/db.js";
 import { createClient } from "redis";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
@@ -6,6 +6,7 @@ import { RedisPublisher } from "./events/publisher.js";
 import { createLogger } from "./lib/logger.js";
 import { S3ObjectStorage } from "./storage/objectStorage.js";
 import { RedisRateLimiter } from "./lib/rateLimit.js";
+import { RedisCache } from "./lib/cache.js";
 import { processAllDueRecurringRules } from "./lib/recurring.js";
 import { processDueWebhookDeliveries } from "./lib/webhooks.js";
 import { processDueDigests } from "./lib/digest.js";
@@ -13,7 +14,7 @@ import { processDueDigests } from "./lib/digest.js";
 async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger({ service: "core-api", level: config.logLevel });
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient(config.databaseUrl);
 
   const redis = createClient({ url: config.redisUrl });
   redis.on("error", (err: Error) => {
@@ -37,6 +38,7 @@ async function main(): Promise<void> {
     prisma,
     config,
     publisher: new RedisPublisher(redis),
+    cache: new RedisCache(redis),
     // MinIO/S3 attachment storage; null config = endpoints fail closed (500).
     storage: config.storage ? new S3ObjectStorage(config.storage) : undefined,
     // Shared across instances via Redis (same client as the event publisher).
@@ -85,7 +87,7 @@ async function main(): Promise<void> {
     force.unref();
     await app.close().catch(() => undefined);
     await prisma.$disconnect().catch(() => undefined);
-    await redis.quit().catch(() => undefined);
+    await redis.close().catch(() => undefined);
     process.exit(0);
   };
   process.on("SIGTERM", () => void shutdown("SIGTERM"));

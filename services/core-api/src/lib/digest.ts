@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../generated/prisma/client.js";
 import { enqueueSendEmail } from "./jobs.js";
 import { createLogger } from "./logger.js";
 import { parsePrefs } from "./notifyPrefs.js";

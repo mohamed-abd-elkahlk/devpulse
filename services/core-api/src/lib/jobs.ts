@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import { inQuietHours, parsePrefs, prefsAllow } from "./notifyPrefs.js";
 import { requestIdField } from "./correlation.js";
 

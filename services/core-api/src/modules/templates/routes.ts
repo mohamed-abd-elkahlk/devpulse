@@ -1,7 +1,7 @@
 import { issueKeyFor } from "../../lib/issueKeys.js";
 import type { FastifyInstance } from "fastify";
-import type { IssuePriority, IssueTemplate, PrismaClient, RecurringIssueRule } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { IssuePriority, IssueTemplate, PrismaClient, RecurringIssueRule } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { ISSUE_PRIORITIES, RECURRENCES } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";

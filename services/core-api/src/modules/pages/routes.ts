@@ -1,6 +1,6 @@
 import { issueKeyFor } from "../../lib/issueKeys.js";
 import type { FastifyInstance } from "fastify";
-import type { Page, PrismaClient } from "@prisma/client";
+import type { Page, PrismaClient } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { PAGE_SCOPES } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";

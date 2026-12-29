@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { Invitation, Prisma, ProjectMember, WorkspaceMember, WorkspaceRole } from "@prisma/client";
+import type { Invitation, Prisma, ProjectMember, WorkspaceMember, WorkspaceRole } from "../generated/prisma/client.js";
 import { recordActivity } from "../storage/activity.js";
 
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

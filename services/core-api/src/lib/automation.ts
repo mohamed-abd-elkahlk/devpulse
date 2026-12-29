@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../generated/prisma/client.js";
 import { getProjectRole, hasPermission } from "./authz.js";
 import { createLogger } from "./logger.js";
 

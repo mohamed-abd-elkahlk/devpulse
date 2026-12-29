@@ -1,4 +1,4 @@
-import type { Role, WorkspaceRole } from "@prisma/client";
+import type { Role, WorkspaceRole } from "../generated/prisma/client.js";
 import { PROJECT_ROLE_RANK } from "@devpulse/shared-types";
 import type { Db } from "./db.js";
 

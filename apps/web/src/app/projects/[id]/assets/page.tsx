@@ -78,11 +78,11 @@ export default function AssetsPage({ params }: { params: Promise<{ id: string }>
   });
   const createAsset = useMutation({
     mutationFn: () => {
-      let attributes: Record<string, unknown> = {};
+      let attributes: Record<string, unknown>;
       try {
         attributes = JSON.parse(assetAttrs || "{}") as Record<string, unknown>;
-      } catch {
-        throw new Error("Attributes must be valid JSON");
+      } catch (err) {
+        throw new Error("Attributes must be valid JSON", { cause: err });
       }
       return api.createAsset(id, {
         name: assetName.trim(),

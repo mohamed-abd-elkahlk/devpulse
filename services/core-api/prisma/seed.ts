@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/storage/db.js";
 import { hashPassword } from "../src/auth/passwords.js";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient(process.env.DATABASE_URL ?? "postgres://devpulse:devpulse@localhost:5432/devpulse");
 const DEMO_PASSWORD = "devpulse-demo-pass";
 
 async function main(): Promise<void> {

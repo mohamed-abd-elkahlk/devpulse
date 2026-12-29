@@ -2,7 +2,7 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import Fastify, { type FastifyInstance } from "fastify";
-import { Prisma, type PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 import { registerAttachmentRoutes } from "./modules/attachments/routes.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
 import { registerInternalRoutes } from "./modules/internal/routes.js";
@@ -38,6 +38,7 @@ import { ApiError, errorBody, forbidden, notFound, unauthorized, validationError
 import { createLogger, pinoOptions } from "./lib/logger.js";
 import { enterRequestId, resolveRequestId } from "./lib/correlation.js";
 import { RateLimiter, type RateLimiterLike } from "./lib/rateLimit.js";
+import type { RedisCache } from "./lib/cache.js";
 import type { ObjectStorage } from "./storage/objectStorage.js";
 
 export interface ReadinessChecks {
@@ -56,6 +57,8 @@ export interface AppDeps {
   /** Attachment byte storage (MinIO/S3 in prod, in-memory in tests). Absent =
    *  attachment endpoints fail closed with 500. */
   storage?: ObjectStorage;
+  /** Redis read-through cache (optional: absent = no caching). */
+  cache?: RedisCache;
 }
 
 async function safely(fn: () => Promise<boolean>): Promise<boolean> {
@@ -122,9 +125,20 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (typeof statusCode === "number" && statusCode >= 400 && statusCode < 500) {
       return reply.status(400).send(errorBody(validationError("Bad request")));
     }
-    // Malformed uuid in a path/body id reaches Postgres as P2023 — for any
-    // client-visible resource that is indistinguishable from "not found".
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2023") {
+    // Malformed uuid in a path/body id reaches Postgres as P2023 (Rust
+    // engine) — for any client-visible resource that is indistinguishable
+    // from "not found". Prisma 7's driver adapter instead rejects the
+    // input client-side (PrismaClientValidationError from a different
+    // runtime copy, so match on name/message rather than instanceof).
+    const errCode = (err as { code?: unknown }).code;
+    const errName = err instanceof Error ? err.name : "";
+    const errText = err instanceof Error ? err.message : String(err);
+    if (
+      (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2023") ||
+      errCode === "P2023" ||
+      ((err instanceof Prisma.PrismaClientValidationError || errName.includes("Prisma")) &&
+        /invalid input syntax for type uuid/.test(errText))
+    ) {
       return reply.status(404).send(errorBody(notFound("Not found")));
     }
     const message = err instanceof Error ? err.message : String(err);
@@ -295,7 +309,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       rateLimitEnabled: deps.rateLimitEnabled ?? true,
       storage: deps.storage,
     });
-    registerProjectRoutes(app, { prisma, config });
+    registerProjectRoutes(app, { prisma, config, cache: deps.cache });
     registerIssueRoutes(app, { prisma, config, publisher });
     registerAttachmentRoutes(app, { prisma, config, storage: deps.storage });
     registerNotificationRoutes(app, { prisma, config });
@@ -308,7 +322,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     registerPlanningRoutes(app, { prisma, config });
     registerCustomFieldRoutes(app, { prisma, config });
     registerPageRoutes(app, { prisma, config });
-    registerReportRoutes(app, { prisma, config });
+    registerReportRoutes(app, { prisma, config, cache: deps.cache });
     registerIntegrationRoutes(app, { prisma, config });
     registerImportRoutes(app, { prisma, config });
     registerMcpRoutes(app, { prisma, config });

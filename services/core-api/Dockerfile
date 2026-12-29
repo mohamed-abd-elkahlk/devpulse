@@ -4,12 +4,12 @@
 # `pnpm deploy --prod`; runtime carries no build tools (tsx/prisma CLIs are
 # runtime dependencies because @devpulse/shared-types is consumed as TS
 # source — see docs/DEPLOY.md). Base pinned by digest (Renovate updates).
-FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS builder
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS builder
 # OpenSSL in the builder too: Prisma detects the engine flavor (debian-openssl-3.0.x) from it.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack && corepack enable
 # Dependency manifests first — this layer only rebuilds when they change.
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/shared-types/package.json ./packages/shared-types/package.json
@@ -27,7 +27,7 @@ RUN pnpm --filter @devpulse/core-api exec prisma generate \
   && cp "$(find /app/node_modules/.pnpm -name 'schema-engine-*' -print -quit)" /prod/.prisma-engines/schema-engine \
   && chmod +x /prod/.prisma-engines/schema-engine
 
-FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
 # Prisma engines need OpenSSL at runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*

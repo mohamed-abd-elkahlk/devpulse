@@ -1,11 +1,11 @@
 import type { FastifyInstance } from "fastify";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "../src/generated/prisma/client.js";
 import { createClient } from "redis";
 
 /** Structural slice of the redis clients used here (avoids generic-param mismatch). */
 export interface TestRedis {
   connect(): Promise<unknown>;
-  quit(): Promise<string>;
+  close(): Promise<void>;
   flushDb(): Promise<string>;
   subscribe(channel: string, listener: (message: string) => void): Promise<unknown>;
   unsubscribe(channel: string): Promise<unknown>;
@@ -17,6 +17,8 @@ import {
   type DomainEvent,
   type EventPublisher,
 } from "../src/events/publisher.js";
+import { createPrismaClient } from "../src/storage/db.js";
+import { RedisCache } from "../src/lib/cache.js";
 import type { RateLimiterLike } from "../src/lib/rateLimit.js";
 import type { ObjectStorage } from "../src/storage/objectStorage.js";
 import { testDatabaseUrl } from "./globalSetup.js";
@@ -80,9 +82,7 @@ export async function makeTestApp(options?: {
 }): Promise<TestApp> {
   // Explicit test datasource: PrismaClient otherwise falls back to DATABASE_URL
   // from the environment, which would point the suite at the DEV database.
-  const prisma = new PrismaClient({
-    datasources: { db: { url: testDatabaseUrl() } },
-  });
+  const prisma = createPrismaClient(testDatabaseUrl());
   const publisherClient = createClient({
     url: process.env.REDIS_URL ?? "redis://localhost:6379",
   });
@@ -103,6 +103,7 @@ export async function makeTestApp(options?: {
     prisma,
     config: testConfig(options?.envOverrides),
     publisher: options?.publisher ?? new RedisPublisher(publisherClient),
+    cache: new RedisCache(publisherClient),
     rateLimitEnabled: options?.rateLimitEnabled ?? false,
     rateLimiter: options?.rateLimiter,
     onRoute: options?.onRoute,
@@ -130,8 +131,8 @@ export async function makeTestApp(options?: {
       await app.close();
       await prisma.$disconnect();
       await subscriber.unsubscribe("devpulse.events").catch(() => undefined);
-      await subscriber.quit().catch(() => undefined);
-      await publisherClient.quit().catch(() => undefined);
+      await subscriber.close().catch(() => undefined);
+      await publisherClient.close().catch(() => undefined);
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import { ISSUE_PRIORITIES, ISSUE_STATUSES } from "@devpulse/shared-types";
 import type { Config } from "../../config.js";
 import { validationError } from "../../lib/errors.js";

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import type { Config } from "../../config.js";
 import { getProjectRole, requireMembership, requirePermission } from "../../lib/authz.js";

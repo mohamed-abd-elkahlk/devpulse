@@ -10,7 +10,7 @@ import type {
   ProjectActivity,
   ProjectMember,
   User,
-} from "@prisma/client";
+} from "../generated/prisma/client.js";
 
 export const serializeUser = (u: User) => ({
   id: u.id,

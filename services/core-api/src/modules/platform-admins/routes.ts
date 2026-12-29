@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { PlatformAdmin, PlatformAdminRole, PrismaClient } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { PlatformAdmin, PlatformAdminRole, PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { PLATFORM_ADMIN_ROLES } from "@devpulse/shared-types";
 import { hashPassword, verifyPassword } from "../../auth/passwords.js";

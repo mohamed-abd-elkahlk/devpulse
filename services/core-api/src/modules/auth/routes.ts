@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { API_TOKEN_SCOPES, DIGEST_FREQUENCIES, USER_STATUSES } from "@devpulse/shared-types";
 import {
@@ -478,7 +478,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
         ...(body.timezone !== undefined ? { timezone: body.timezone } : {}),
         ...(body.status !== undefined ? { status: body.status } : {}),
         ...(mergedPrefs !== undefined
-          ? { notificationPrefs: mergedPrefs as import("@prisma/client").Prisma.InputJsonValue }
+          ? { notificationPrefs: mergedPrefs as import("../../generated/prisma/client.js").Prisma.InputJsonValue }
           : {}),
       },
     });

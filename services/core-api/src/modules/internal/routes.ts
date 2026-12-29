@@ -1,7 +1,7 @@
 import { issueKeyFor } from "../../lib/issueKeys.js";
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import type { Config } from "../../config.js";
 import { makeEvent, publishBestEffort, type EventPublisher } from "../../events/publisher.js";

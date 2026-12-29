@@ -8,5 +8,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 60_000,
+    // Vitest 4+ no longer drops dist/ by default; compiled output must not re-run as tests.
+    exclude: ["**/node_modules/**", "**/dist/**"],
   },
 });
