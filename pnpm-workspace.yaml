@@ -7,6 +7,7 @@ onlyBuiltDependencies:
 # Security overrides (Trivy HIGH/CRITICAL fixes pinned by range where a
 # parent constrains the major line).
 overrides:
+  mysql2: "^3.25.0"
   effect: "^3.22.1"
   deepmerge-ts: "^8.0.0"
   postcss: "^8.5.35"
